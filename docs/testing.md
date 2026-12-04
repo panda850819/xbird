@@ -4,9 +4,7 @@
 - `bun run test`
 
 ## Verification record (pull requests)
-- A pull request that changes any non-doc path adds `verifications/<pr-number>.md` (format: `verifications/README.md`).
-- CI runs `bash scripts/ci/check-verification-record.sh --base origin/main`; docs-only pull requests (every path `*.md` or under `docs/`) are exempt.
-- Checker self-test: `bash scripts/ci/check-verification-record.test.sh`
+See `verifications/README.md`.
 
 ## Live tests (hits Twitter/X)
 

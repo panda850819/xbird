@@ -26,32 +26,9 @@ git push origin v<version>
 
 ## Optional standalone binary
 
-Build the Bun-compiled binary:
-
-```bash
-bun run binary
-./xbird --version
-```
-
-Package it for the GitHub release:
+`bun run build` already writes `./xbird`. Package it for the GitHub release:
 
 ```bash
 tar -czf xbird-macos-universal-v<version>.tar.gz xbird
 shasum -a 256 xbird-macos-universal-v<version>.tar.gz
 ```
-
-## Optional Homebrew tap
-
-Update `panda850819/homebrew-tap/xbird.rb` with:
-
-```ruby
-url "https://github.com/panda850819/xbird/releases/download/v<version>/xbird-macos-universal-v<version>.tar.gz"
-sha256 "<calculated_sha>"
-version "<version>"
-
-install do
-  bin.install "xbird"
-end
-```
-
-Use a minimal version check in the formula test. Keep installation, configuration, and authentication documentation synchronized with `README.md`.

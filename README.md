@@ -37,13 +37,6 @@ xbird check
 xbird whoami
 ```
 
-Then read or search X:
-
-```bash
-xbird read https://x.com/user/status/1234567890123456789
-xbird search "from:example" -n 10 --json
-```
-
 Run directly from a local checkout:
 
 ```bash
