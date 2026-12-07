@@ -32,6 +32,16 @@ jobs:
           PR_NUMBER: ${{ github.event.pull_request.number }}
         run: bash scripts/ci/check-verification-record.sh --base "$BASE_REF"
 
+      - name: GraphQL error gate checker tests
+        if: github.event_name == 'pull_request'
+        run: bash scripts/ci/check-graphql-error-gate.test.sh
+
+      - name: Warn on GraphQL reads that fail on partial errors
+        if: github.event_name == 'pull_request'
+        env:
+          BASE_REF: origin/${{ github.base_ref }}
+        run: bash scripts/ci/check-graphql-error-gate.sh --base "$BASE_REF"
+
       - name: Setup Bun
         uses: oven-sh/setup-bun@v2
         with:
