@@ -838,3 +838,63 @@ export function parseUsersFromInstructions(
 
   return users;
 }
+
+type RelayUserResult = {
+  __typename?: string;
+  rest_id?: string;
+  user?: RelayUserResult;
+  core?: { name?: string; screen_name?: string };
+  avatar?: { image_url?: string };
+  profile_bio?: { description?: string };
+  verification?: { is_blue_verified?: boolean };
+};
+
+type RelayTimelineEntry = {
+  content?: {
+    __typename?: string;
+    cursor_type?: string;
+    value?: unknown;
+    content?: { __typename?: string; user_results?: { result?: RelayUserResult } };
+  };
+};
+
+export type RelayTimelineInstruction = { __typename?: string; entries?: RelayTimelineEntry[] };
+
+/** Users and Bottom cursor from an x-web Relay user timeline (snake_case shape). */
+export function parseRelayUserTimeline(instructions: RelayTimelineInstruction[] | undefined): {
+  users: TwitterUser[];
+  nextCursor?: string;
+} {
+  const users: TwitterUser[] = [];
+  let nextCursor: string | undefined;
+
+  for (const instruction of instructions ?? []) {
+    for (const entry of instruction.entries ?? []) {
+      const content = entry.content;
+      if (content?.__typename === 'TimelineTimelineCursor') {
+        if (content.cursor_type === 'Bottom' && typeof content.value === 'string' && content.value.length > 0) {
+          nextCursor = content.value;
+        }
+        continue;
+      }
+
+      const raw = content?.content?.user_results?.result;
+      const user = raw?.__typename === 'UserWithVisibilityResults' && raw.user ? raw.user : raw;
+      const username = user?.core?.screen_name;
+      if (user?.__typename !== 'User' || !user.rest_id || !username) {
+        continue;
+      }
+
+      users.push({
+        id: user.rest_id,
+        username,
+        name: user.core?.name || username,
+        description: user.profile_bio?.description,
+        isBlueVerified: user.verification?.is_blue_verified,
+        profileImageUrl: user.avatar?.image_url,
+      });
+    }
+  }
+
+  return { users, nextCursor };
+}
