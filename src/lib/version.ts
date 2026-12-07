@@ -98,6 +98,49 @@ function truncateSha(sha: string, length: number = 8): string {
   return trimmed.slice(0, length);
 }
 
+// A linked worktree's git dir holds its own HEAD; branch refs and packed-refs
+// live in the shared git dir named by its `commondir` file.
+function refStoreDirs(gitDir: string): string[] {
+  try {
+    const common = fs.readFileSync(path.join(gitDir, 'commondir'), 'utf8').trim();
+    if (common) {
+      return [gitDir, path.resolve(gitDir, common)];
+    }
+  } catch {
+    // not a linked worktree
+  }
+  return [gitDir];
+}
+
+function readRefSha(refsDir: string, ref: string): string | null {
+  try {
+    const sha = truncateSha(fs.readFileSync(path.join(refsDir, ref), 'utf8'));
+    if (sha.length > 0) {
+      return sha;
+    }
+  } catch {
+    // fall through to packed-refs
+  }
+
+  try {
+    const packed = fs.readFileSync(path.join(refsDir, 'packed-refs'), 'utf8');
+    for (const line of packed.split(LINE_SPLIT_REGEX)) {
+      if (!line || line.startsWith('#') || line.startsWith('^')) {
+        continue;
+      }
+      const [shaRaw, refName] = line.split(' ');
+      if (refName?.trim() === ref) {
+        const sha = truncateSha(shaRaw ?? '');
+        return sha.length > 0 ? sha : null;
+      }
+    }
+  } catch {
+    // ignore
+  }
+
+  return null;
+}
+
 function resolveGitShaFromGitDir(gitDir: string): string | null {
   const headPath = path.join(gitDir, 'HEAD');
   let head = '';
@@ -120,30 +163,11 @@ function resolveGitShaFromGitDir(gitDir: string): string | null {
     return null;
   }
 
-  const refPath = path.join(gitDir, ref);
-  try {
-    const sha = truncateSha(fs.readFileSync(refPath, 'utf8'));
-    return sha.length > 0 ? sha : null;
-  } catch {
-    // fall through to packed-refs
-  }
-
-  const packedRefsPath = path.join(gitDir, 'packed-refs');
-  try {
-    const packed = fs.readFileSync(packedRefsPath, 'utf8');
-    const lines = packed.split(LINE_SPLIT_REGEX);
-    for (const line of lines) {
-      if (!line || line.startsWith('#') || line.startsWith('^')) {
-        continue;
-      }
-      const [shaRaw, refName] = line.split(' ');
-      if (refName?.trim() === ref) {
-        const sha = truncateSha(shaRaw ?? '');
-        return sha.length > 0 ? sha : null;
-      }
+  for (const refsDir of refStoreDirs(gitDir)) {
+    const sha = readRefSha(refsDir, ref);
+    if (sha) {
+      return sha;
     }
-  } catch {
-    // ignore
   }
 
   return null;
