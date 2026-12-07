@@ -860,7 +860,6 @@ type RelayTimelineEntry = {
 
 export type RelayTimelineInstruction = { __typename?: string; entries?: RelayTimelineEntry[] };
 
-/** Users and Bottom cursor from an x-web Relay user timeline (snake_case shape). */
 export function parseRelayUserTimeline(instructions: RelayTimelineInstruction[] | undefined): {
   users: TwitterUser[];
   nextCursor?: string;

@@ -51,14 +51,12 @@ export const QUERY_IDS: Record<OperationName, string> = {
 
 export const TARGET_QUERY_ID_OPERATIONS = Object.keys(FALLBACK_QUERY_IDS) as Array<OperationName>;
 
-// x-web Relay operations. Their IDs are not discovered at runtime yet (issue #16).
 export const RELAY_QUERY_IDS = {
   followersQuery: 'GiHMXSqwRCO_44xgE_VZww',
   genericTimelineQuery: 'RxN79tmBzl_syiit0utIBw',
 } as const;
 
-// The server rejects a Relay request with 422 unless every provider variable is defined.
-export const RELAY_PROVIDER_VARIABLES = {
+export const REQUIRED_RELAY_PROVIDER_VARIABLES = {
   __relay_internal__pv__xclientsfeaturesappviewerisloggedinrelayprovider: false,
   __relay_internal__pv__xclientsfeaturestranslationgroktranslatedpostenabledrelayprovider: false,
   __relay_internal__pv__replydownvoteenabledrelayprovider: false,

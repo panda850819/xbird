@@ -1,7 +1,7 @@
 import type { AbstractConstructor, Mixin, TwitterClientBase } from './twitter-client-base.js';
 import {
-  RELAY_PROVIDER_VARIABLES,
   RELAY_QUERY_IDS,
+  REQUIRED_RELAY_PROVIDER_VARIABLES,
   SETTINGS_NAME_REGEX,
   SETTINGS_SCREEN_NAME_REGEX,
   SETTINGS_USER_ID_REGEX,
@@ -230,7 +230,7 @@ export function withUsers<TBase extends AbstractConstructor<TwitterClientBase>>(
       }
 
       const params = new URLSearchParams({
-        variables: JSON.stringify({ ...request.variables, ...RELAY_PROVIDER_VARIABLES }),
+        variables: JSON.stringify({ ...request.variables, ...REQUIRED_RELAY_PROVIDER_VARIABLES }),
       });
 
       try {
