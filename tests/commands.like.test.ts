@@ -9,9 +9,11 @@ const originalFetch = global.fetch;
 afterEach(() => {
   global.fetch = originalFetch;
   vi.restoreAllMocks();
+  vi.unstubAllEnvs();
 });
 
 function setup() {
+  vi.stubEnv('XBIRD_DISABLE_LIVE_WRITES', '');
   const printed: unknown[] = [];
   const failures: Array<{ message: string; options: unknown }> = [];
   const program = new Command();
