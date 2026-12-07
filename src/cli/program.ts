@@ -1,4 +1,4 @@
-import { Command } from 'commander';
+import { Command, Option } from 'commander';
 import { registerBookmarksCommand } from '../commands/bookmarks.js';
 import { registerCheckCommand } from '../commands/check.js';
 import { registerHelpCommand } from '../commands/help.js';
@@ -81,7 +81,12 @@ export function createProgram(ctx: CliContext): Command {
   program
     .name('xbird')
     .description('Read, search, publish, and organize X posts via the web GraphQL API')
-    .version(getCliVersion());
+    .version(getCliVersion(), '-v, --version', 'output the version number')
+    .addOption(new Option('-V').hideHelp())
+    .on('option:V', () => {
+      process.stdout.write(`${getCliVersion()}\n`);
+      process.exit(0);
+    });
 
   const formatExample = (command: string, description: string): string =>
     `${ctx.colors.command(`  ${command}`)}\n${ctx.colors.muted(`    ${description}`)}`;
