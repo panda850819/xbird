@@ -169,7 +169,8 @@ export function withSearch<TBase extends AbstractConstructor<TwitterClientBase>>
               errors?: Array<{ message: string; extensions?: { code?: string } }>;
             };
 
-            if (data.errors && data.errors.length > 0) {
+            const instructions = data.data?.search_by_raw_query?.search_timeline?.timeline?.instructions;
+            if (!instructions && data.errors && data.errors.length > 0) {
               const shouldRefreshQueryIds = data.errors.some(
                 (error) => error?.extensions?.code === 'GRAPHQL_VALIDATION_FAILED',
               );
@@ -180,7 +181,6 @@ export function withSearch<TBase extends AbstractConstructor<TwitterClientBase>>
               };
             }
 
-            const instructions = data.data?.search_by_raw_query?.search_timeline?.timeline?.instructions;
             const pageTweets = parseTweetsFromInstructions(instructions, { quoteDepth: this.quoteDepth, includeRaw });
             const nextCursor = extractCursorFromInstructions(instructions);
 
