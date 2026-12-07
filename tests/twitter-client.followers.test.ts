@@ -1,8 +1,32 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { readFile, rm, writeFile } from 'node:fs/promises';
+import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { runtimeQueryIds } from '../src/lib/runtime-query-ids.js';
 import { TwitterClient } from '../src/lib/twitter-client.js';
 import { validCookies } from './twitter-client-fixtures.js';
 
+vi.hoisted(() => {
+  process.env.XBIRD_QUERY_IDS_CACHE = `${process.env.TMPDIR ?? '/tmp'}/xbird-followers-test-${process.pid}.json`;
+});
+
 const originalFetch = global.fetch;
+
+const writeQueryIdCache = async (cache: Record<string, unknown>) => {
+  await writeFile(
+    runtimeQueryIds.cachePath,
+    JSON.stringify({
+      fetchedAt: new Date().toISOString(),
+      ttlMs: 60_000,
+      ids: {},
+      discovery: { pages: [], bundles: [] },
+      ...cache,
+    }),
+  );
+  runtimeQueryIds.clearMemory();
+};
+
+afterAll(async () => {
+  await rm(runtimeQueryIds.cachePath, { force: true });
+});
 
 afterEach(() => {
   global.fetch = originalFetch;
@@ -57,7 +81,8 @@ const ok = (body: unknown) => ({ ok: true, status: 200, json: async () => body }
 describe('TwitterClient getFollowers', () => {
   let mockFetch: ReturnType<typeof vi.fn>;
 
-  beforeEach(() => {
+  beforeEach(async () => {
+    await writeQueryIdCache({ lastAttemptAt: new Date().toISOString() });
     mockFetch = vi.fn();
     global.fetch = mockFetch as unknown as typeof fetch;
   });
@@ -144,7 +169,7 @@ describe('TwitterClient getFollowers', () => {
     expect(mockFetch).not.toHaveBeenCalled();
   });
 
-  it('surfaces HTTP errors', async () => {
+  it('surfaces HTTP errors without re-discovering inside the refresh interval', async () => {
     mockFetch.mockResolvedValueOnce({ ok: false, status: 422, text: async () => 'must be defined' });
 
     const client = new TwitterClient({ cookies: validCookies });
@@ -171,5 +196,74 @@ describe('TwitterClient getFollowers', () => {
     const result = await client.getFollowers('nobody_here', 20);
 
     expect(result).toEqual({ success: true, users: [], nextCursor: undefined });
+  });
+
+  it('uses a cached Relay query id and provider list', async () => {
+    await writeQueryIdCache({
+      ids: { followersQuery: 'CACHED' },
+      providers: { followersQuery: ['__relay_internal__pv__onlyone'] },
+    });
+    mockFetch.mockResolvedValueOnce(ok({ data: { user_result_by_screen_name: {} } }));
+
+    const client = new TwitterClient({ cookies: validCookies });
+    await client.getFollowers('nasa', 20);
+
+    const { path, variables } = requestOf(0);
+    expect(path).toBe('/i/api/graphql/CACHED/followersQuery');
+    expect(variables).toEqual({ screenName: 'nasa', count: 20, __relay_internal__pv__onlyone: false });
+  });
+
+  it('re-discovers a stale Relay query id from the x-web bundles and retries once', async () => {
+    await writeQueryIdCache({
+      fetchedAt: new Date(0).toISOString(),
+      ids: { followersQuery: 'STALE', CreateTweet: 'KEEP' },
+      providers: { followersQuery: ['__relay_internal__pv__old'] },
+    });
+    const opChunk = [
+      'params:{id:`FRESH`,metadata:{},name:`followersQuery`,operationKind:`query`,text:null,',
+      'providedVariables:{__relay_internal__pv__first:E,__relay_internal__pv__second:v}}',
+      'params:{id:`NEXT`,metadata:{},name:`genericTimelineQuery`,operationKind:`query`,text:null}',
+    ].join('');
+    const assets: Record<string, string> = {
+      'https://x.com/?lang=en': '<script src="https://abs.twimg.com/x-web/x-web/entry-client-logged-out-abc.js">',
+      'https://abs.twimg.com/x-web/x-web/entry-client-logged-out-abc.js': 'import("./assets/manifest.js")',
+      'https://abs.twimg.com/x-web/x-web/assets/manifest.js': '__vite__mapDeps(["assets/op.js"])',
+      'https://abs.twimg.com/x-web/x-web/assets/op.js': opChunk,
+    };
+    mockFetch.mockImplementation(async (url: string) => {
+      if (url in assets) {
+        return new Response(assets[url]);
+      }
+      if (url.includes('/STALE/')) {
+        return { ok: false, status: 404, text: async () => '' };
+      }
+      if (url.includes('/FRESH/')) {
+        return ok({
+          data: {
+            user_result_by_screen_name: { result: { followers_timeline: timeline('TL', [userEntry('7', 'z')]) } },
+          },
+        });
+      }
+      return new Response('not found', { status: 404 });
+    });
+
+    const client = new TwitterClient({ cookies: validCookies });
+    const result = await client.getFollowers('nasa', 20);
+
+    expect(result.success).toBe(true);
+    expect(result.users?.map((u) => u.username)).toEqual(['z']);
+    const graphqlCalls = mockFetch.mock.calls.map(([url]) => String(url)).filter((url) => url.includes('/graphql/'));
+    expect(graphqlCalls).toHaveLength(2);
+    const { variables } = requestOf(mockFetch.mock.calls.findIndex(([url]) => String(url).includes('/FRESH/')));
+    expect(variables).toEqual({
+      screenName: 'nasa',
+      count: 20,
+      __relay_internal__pv__first: false,
+      __relay_internal__pv__second: false,
+    });
+
+    const cache = JSON.parse(await readFile(runtimeQueryIds.cachePath, 'utf8'));
+    expect(cache.ids).toEqual({ CreateTweet: 'KEEP', followersQuery: 'FRESH', genericTimelineQuery: 'NEXT' });
+    expect(cache.providers.genericTimelineQuery).toEqual([]);
   });
 });

@@ -1,6 +1,7 @@
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { homedir } from 'node:os';
 import path from 'node:path';
+import { RELAY_QUERY_IDS } from './twitter-client-constants.js';
 
 const DEFAULT_CACHE_FILENAME = 'query-ids-cache.json';
 const DEFAULT_TTL_MS: number = 24 * 60 * 60 * 1000;
@@ -14,6 +15,15 @@ const DISCOVERY_PAGES: string[] = [
 
 const BUNDLE_URL_REGEX = /https:\/\/abs\.twimg\.com\/responsive-web\/client-web(?:-legacy)?\/[A-Za-z0-9.-]+\.js/g;
 const QUERY_ID_REGEX = /^[a-zA-Z0-9_-]+$/;
+
+const XWEB_HOME_URL = 'https://x.com/?lang=en';
+const XWEB_ENTRY_REGEX = /https:\/\/abs\.twimg\.com\/x-web\/x-web\/entry-client[^"']*\.js/;
+const XWEB_ASSETS_BASE = 'https://abs.twimg.com/x-web/x-web/';
+const XWEB_CHUNK_REGEX = /assets\/[\w-]+\.js/g;
+const XWEB_CONCURRENCY = 32;
+const RELAY_OPERATION_REGEX =
+  /params:\{id:[`"']([\w-]+)[`"'],metadata:\{[^}]*\},name:[`"'](\w+)[`"'],operationKind:[`"']\w+[`"'],text:null(?:,providedVariables:\{([^}]*)\})?/g;
+const RELAY_PROVIDER_REGEX = /(__relay_internal__pv__\w+):/g;
 
 const OPERATION_PATTERNS = [
   {
@@ -49,6 +59,7 @@ export type RuntimeQueryIdSnapshot = {
   fetchedAt: string;
   ttlMs: number;
   ids: Record<string, string>;
+  providers?: Record<string, string[]>;
   discovery: {
     pages: string[];
     bundles: string[];
@@ -127,11 +138,21 @@ function parseSnapshot(raw: unknown): RuntimeQueryIdSnapshot | null {
     }
   }
 
+  const providers: Record<string, string[]> = {};
+  if (record.providers && typeof record.providers === 'object') {
+    for (const [key, value] of Object.entries(record.providers as Record<string, unknown>)) {
+      if (Array.isArray(value)) {
+        providers[key] = value.filter((v) => typeof v === 'string');
+      }
+    }
+  }
+
   return {
     fetchedAt,
     ttlMs,
     ...(typeof record.lastAttemptAt === 'string' ? { lastAttemptAt: record.lastAttemptAt } : {}),
     ids: normalizedIds,
+    providers,
     discovery: {
       pages: pages.filter((p) => typeof p === 'string') as string[],
       bundles: bundles.filter((b) => typeof b === 'string') as string[],
@@ -239,8 +260,57 @@ async function fetchAndExtract(
   return discovered;
 }
 
+type RelayOperation = { queryId: string; providers: string[] };
+
+async function crawlRelayOperations(
+  fetchImpl: typeof fetch,
+  targets: Set<string>,
+): Promise<Map<string, RelayOperation>> {
+  const home = await fetchText(fetchImpl, XWEB_HOME_URL);
+  const entry = XWEB_ENTRY_REGEX.exec(home)?.[0];
+  if (!entry) {
+    throw new Error('No x-web entry bundle discovered; x.com layout may have changed.');
+  }
+
+  const found = new Map<string, RelayOperation>();
+  const seen = new Set([entry]);
+  const scan = async (urls: string[], next: string[]) => {
+    let index = 0;
+    const worker = async () => {
+      while (index < urls.length && found.size < targets.size) {
+        const url = urls[index++] as string;
+        const js = await fetchText(fetchImpl, url).catch(() => '');
+        for (const [, queryId, name, providers] of js.matchAll(RELAY_OPERATION_REGEX)) {
+          if (name && queryId && targets.has(name) && !found.has(name)) {
+            found.set(name, {
+              queryId,
+              providers: [...(providers ?? '').matchAll(RELAY_PROVIDER_REGEX)].map((m) => m[1] as string),
+            });
+          }
+        }
+        for (const [chunk] of js.matchAll(XWEB_CHUNK_REGEX)) {
+          const chunkUrl = XWEB_ASSETS_BASE + chunk;
+          if (!seen.has(chunkUrl)) {
+            seen.add(chunkUrl);
+            next.push(chunkUrl);
+          }
+        }
+      }
+    };
+    await Promise.all(Array.from({ length: XWEB_CONCURRENCY }, worker));
+  };
+
+  let frontier = [entry];
+  while (frontier.length > 0 && found.size < targets.size) {
+    const next: string[] = [];
+    await scan(frontier, next);
+    frontier = next;
+  }
+  return found;
+}
+
 export function createRuntimeQueryIdStore(options: RuntimeQueryIdsOptions = {}): RuntimeQueryIdStore {
-  const fetchImpl = options.fetchImpl ?? fetch;
+  const fetchImpl: typeof fetch = options.fetchImpl ?? ((input, init) => fetch(input, init));
   const ttlMs = options.ttlMs ?? DEFAULT_TTL_MS;
   const cachePath = options.cachePath ? path.resolve(options.cachePath) : resolveDefaultCachePath();
 
@@ -310,26 +380,51 @@ export function createRuntimeQueryIdStore(options: RuntimeQueryIdsOptions = {}):
         await writeSnapshotToDisk(cachePath, memorySnapshot);
       };
 
-      const targets = new Set(operationNames);
-      let bundleUrls: string[];
+      const relayTargets = new Set(operationNames.filter((name) => Object.hasOwn(RELAY_QUERY_IDS, name)));
+      const targets = new Set(operationNames.filter((name) => !relayTargets.has(name)));
+      let bundleUrls: string[] = [];
+      let discovered = new Map<string, { queryId: string }>();
+      let relayDiscovered = new Map<string, RelayOperation>();
       try {
-        bundleUrls = await discoverBundles(fetchImpl);
+        if (targets.size > 0) {
+          try {
+            bundleUrls = await discoverBundles(fetchImpl);
+            discovered = await fetchAndExtract(fetchImpl, bundleUrls, targets);
+          } catch (error) {
+            if (relayTargets.size === 0) {
+              throw error;
+            }
+          }
+        }
+        if (relayTargets.size > 0) {
+          relayDiscovered = await crawlRelayOperations(fetchImpl, relayTargets);
+        }
       } catch (error) {
         await recordFailedAttempt();
         throw error;
       }
-      const discovered = await fetchAndExtract(fetchImpl, bundleUrls, targets);
-      if (discovered.size === 0) {
+      if (discovered.size === 0 && relayDiscovered.size === 0) {
         await recordFailedAttempt();
         return getSnapshotInfo();
       }
 
       const ids: Record<string, string> = {};
-      for (const name of operationNames) {
-        const entry = discovered.get(name);
-        if (entry?.queryId) {
-          ids[name] = entry.queryId;
+      const providers: Record<string, string[]> = {};
+      for (const [name, id] of Object.entries(current?.snapshot.ids ?? {})) {
+        if (!operationNames.includes(name)) {
+          ids[name] = id;
         }
+      }
+      for (const [name, list] of Object.entries(current?.snapshot.providers ?? {})) {
+        if (!operationNames.includes(name)) {
+          providers[name] = list;
+        }
+      }
+      for (const [name, entry] of [...discovered, ...relayDiscovered]) {
+        ids[name] = entry.queryId;
+      }
+      for (const [name, entry] of relayDiscovered) {
+        providers[name] = entry.providers;
       }
 
       const snapshot: RuntimeQueryIdSnapshot = {
@@ -337,6 +432,7 @@ export function createRuntimeQueryIdStore(options: RuntimeQueryIdsOptions = {}):
         lastAttemptAt: attemptedAt,
         ttlMs,
         ids,
+        providers,
         discovery: {
           pages: [...DISCOVERY_PAGES],
           bundles: bundleUrls.map((url) => url.split('/').at(-1) ?? url),

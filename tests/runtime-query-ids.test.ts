@@ -190,4 +190,107 @@ describe('runtime-query-ids', () => {
     expect(fetchMock.mock.calls.length).toBe(calls);
     expect(await store.getQueryId('Following')).toBe('OLD');
   });
+
+  describe('Relay operations from the x-web bundles', () => {
+    const XWEB = 'https://abs.twimg.com/x-web/x-web/';
+    const relayOp = (id: string, name: string, providers?: string[]) =>
+      `params:{id:\`${id}\`,metadata:{},name:\`${name}\`,operationKind:\`query\`,text:null${
+        providers ? `,providedVariables:{${providers.map((p, i) => `${p}:v${i}`).join(',')}}` : ''
+      }}`;
+    const site = (files: Record<string, string>) =>
+      vi.fn(async (url: string | URL) => {
+        const body = files[String(url)];
+        return body === undefined ? new Response('not found', { status: 404 }) : new Response(body);
+      });
+    const tempCache = async () => {
+      const cacheDir = path.join(os.tmpdir(), `xbird-test-${randomUUID()}`);
+      await mkdir(cacheDir, { recursive: true });
+      return path.join(cacheDir, 'query-ids.json');
+    };
+    const requested = (fetchMock: ReturnType<typeof vi.fn>) => fetchMock.mock.calls.map(([url]) => String(url));
+
+    it('crawls home -> entry -> manifest -> op chunk and stores ids with provider names', async () => {
+      const fetchMock = site({
+        'https://x.com/?lang=en': `<script src="${XWEB}entry-client-logged-out-h1.js"></script>`,
+        [`${XWEB}entry-client-logged-out-h1.js`]: 'const m=()=>import("./assets/manifest.js")',
+        [`${XWEB}assets/manifest.js`]: 'm.f||(m.f=["assets/other.js","assets/ops.js"])',
+        [`${XWEB}assets/other.js`]: 'nothing here',
+        [`${XWEB}assets/ops.js`]: [
+          relayOp('F1', 'followersQuery', ['__relay_internal__pv__a', '__relay_internal__pv__b']),
+          relayOp('G1', 'genericTimelineQuery'),
+          relayOp('X1', 'unrelatedQuery', ['__relay_internal__pv__c']),
+        ].join(';'),
+      });
+      const cachePath = await tempCache();
+      const store = createRuntimeQueryIdStore({ cachePath, fetchImpl: fetchMock as unknown as typeof fetch });
+
+      const info = await store.refresh(['followersQuery', 'genericTimelineQuery'], { force: true });
+
+      expect(info?.snapshot.ids).toEqual({ followersQuery: 'F1', genericTimelineQuery: 'G1' });
+      expect(info?.snapshot.providers).toEqual({
+        followersQuery: ['__relay_internal__pv__a', '__relay_internal__pv__b'],
+        genericTimelineQuery: [],
+      });
+      expect(requested(fetchMock).some((url) => url.includes('responsive-web'))).toBe(false);
+      const reloaded = createRuntimeQueryIdStore({ cachePath, fetchImpl: fetchMock as unknown as typeof fetch });
+      expect((await reloaded.getSnapshotInfo())?.snapshot.providers?.followersQuery).toHaveLength(2);
+    });
+
+    it('stops crawling once every requested operation is found', async () => {
+      const fetchMock = site({
+        'https://x.com/?lang=en': `<script src="${XWEB}entry-client-h2.js"></script>`,
+        [`${XWEB}entry-client-h2.js`]: '"assets/ops.js","assets/manifest.js"',
+        [`${XWEB}assets/ops.js`]: relayOp('F2', 'followersQuery'),
+        [`${XWEB}assets/manifest.js`]: '"assets/deep1.js","assets/deep2.js"',
+      });
+      const store = createRuntimeQueryIdStore({
+        cachePath: await tempCache(),
+        fetchImpl: fetchMock as unknown as typeof fetch,
+      });
+
+      const info = await store.refresh(['followersQuery'], { force: true });
+
+      expect(info?.snapshot.ids.followersQuery).toBe('F2');
+      expect(requested(fetchMock).filter((url) => url.includes('/deep'))).toEqual([]);
+    });
+
+    it('does not crawl the x-web bundles for a refresh of legacy operations only', async () => {
+      const fetchMock = vi.fn(async (url: string | URL) =>
+        String(url).startsWith('https://x.com/')
+          ? new Response(`<script src="https://abs.twimg.com/responsive-web/client-web/main.js"></script>`)
+          : new Response('e.exports={queryId:"AAA",operationName:"CreateTweet"}'),
+      );
+      const store = createRuntimeQueryIdStore({
+        cachePath: await tempCache(),
+        fetchImpl: fetchMock as unknown as typeof fetch,
+      });
+
+      await store.refresh(['CreateTweet'], { force: true });
+
+      expect(requested(fetchMock).some((url) => url.includes('/x-web/'))).toBe(false);
+    });
+
+    it('still returns Relay ids when the legacy bundle scan finds no bundles', async () => {
+      const cachePath = await tempCache();
+      await writeFile(
+        cachePath,
+        JSON.stringify({
+          fetchedAt: new Date(0).toISOString(),
+          ttlMs: 1000,
+          ids: { CreateTweet: 'OLD', Likes: 'KEEP' },
+          discovery: { pages: [], bundles: [] },
+        }),
+        'utf8',
+      );
+      const fetchMock = site({
+        'https://x.com/?lang=en': `<script src="${XWEB}entry-client-h3.js"></script>`,
+        [`${XWEB}entry-client-h3.js`]: relayOp('F3', 'followersQuery'),
+      });
+      const store = createRuntimeQueryIdStore({ cachePath, fetchImpl: fetchMock as unknown as typeof fetch });
+
+      const info = await store.refresh(['CreateTweet', 'followersQuery'], { force: true });
+
+      expect(info?.snapshot.ids).toEqual({ Likes: 'KEEP', followersQuery: 'F3' });
+    });
+  });
 });
