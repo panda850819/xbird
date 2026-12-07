@@ -33,4 +33,4 @@ Test Files  59 passed | 2 skipped (61)
 ```
 
 ## When ／ 時間或 commit
-2026-12-07 16:50 Asia/Taipei, on main 7e5f7167
+Live run at commit a659e7ed (branch fix/28-worktree-version-sha, base main 7e5f7167)
