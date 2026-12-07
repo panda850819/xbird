@@ -149,18 +149,18 @@ describe('runtime-query-ids', () => {
     const fetchImpl = fetchMock as unknown as typeof fetch;
 
     const first = createRuntimeQueryIdStore({ cachePath, fetchImpl });
-    await expect(first.refresh(['Followers'], { maxAttemptAgeMs: 60_000 })).rejects.toThrow(
+    await expect(first.refresh(['Following'], { maxAttemptAgeMs: 60_000 })).rejects.toThrow(
       'No client bundles discovered',
     );
     const callsAfterFirst = fetchMock.mock.calls.length;
     expect(callsAfterFirst).toBeGreaterThan(0);
 
     const second = createRuntimeQueryIdStore({ cachePath, fetchImpl });
-    await second.refresh(['Followers'], { maxAttemptAgeMs: 60_000 });
+    await second.refresh(['Following'], { maxAttemptAgeMs: 60_000 });
     expect(fetchMock.mock.calls.length).toBe(callsAfterFirst);
-    expect(await second.getQueryId('Followers')).toBeNull();
+    expect(await second.getQueryId('Following')).toBeNull();
 
-    await expect(second.refresh(['Followers'], { force: true })).rejects.toThrow('No client bundles discovered');
+    await expect(second.refresh(['Following'], { force: true })).rejects.toThrow('No client bundles discovered');
     expect(fetchMock.mock.calls.length).toBeGreaterThan(callsAfterFirst);
   });
 
@@ -173,7 +173,7 @@ describe('runtime-query-ids', () => {
       JSON.stringify({
         fetchedAt: new Date(0).toISOString(),
         ttlMs: 1000,
-        ids: { Followers: 'OLD' },
+        ids: { Following: 'OLD' },
         discovery: { pages: [], bundles: [] },
       }),
       'utf8',
@@ -181,13 +181,13 @@ describe('runtime-query-ids', () => {
     const fetchMock = vi.fn(async () => new Response('<html>no bundles</html>', { status: 200 }));
 
     const store = createRuntimeQueryIdStore({ cachePath, fetchImpl: fetchMock as unknown as typeof fetch });
-    await expect(store.refresh(['Followers'], { maxAttemptAgeMs: 60_000 })).rejects.toThrow(
+    await expect(store.refresh(['Following'], { maxAttemptAgeMs: 60_000 })).rejects.toThrow(
       'No client bundles discovered',
     );
     const calls = fetchMock.mock.calls.length;
-    await store.refresh(['Followers'], { maxAttemptAgeMs: 60_000 });
+    await store.refresh(['Following'], { maxAttemptAgeMs: 60_000 });
 
     expect(fetchMock.mock.calls.length).toBe(calls);
-    expect(await store.getQueryId('Followers')).toBe('OLD');
+    expect(await store.getQueryId('Following')).toBe('OLD');
   });
 });

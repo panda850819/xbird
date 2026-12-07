@@ -28,7 +28,6 @@ export const FALLBACK_QUERY_IDS = {
   UserTweets: '7_KBXBpG0zBPRN6UCIV0-w',
   Bookmarks: 'RV1g3b8n_SGOHwkqKYSCFw',
   Following: 'ath0FIohYC_c3Hj3SsxoCg',
-  Followers: 'kuFUYP9eV1FPoEy4N-pi7w',
   Likes: 'JR2gceKucIKcVNB_9JkhsA',
   BookmarkFolderTimeline: 'KJIQpsvxrTfRIlbaRIySHQ',
   ListOwnerships: 'wQcOSjSQ8NtgxIwvYl1lMg',
