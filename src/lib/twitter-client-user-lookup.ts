@@ -134,7 +134,7 @@ export function withUserLookup<TBase extends AbstractConstructor<TwitterClientBa
 
     /**
      * Look up a user's ID by their username/handle.
-     * Uses GraphQL UserByScreenName first, then falls back to REST on transient failures.
+     * Uses GraphQL UserByScreenName.
      */
     async getUserIdByUsername(username: string): Promise<UserLookupResult> {
       const cleanUsername = normalizeHandle(username);
@@ -142,65 +142,9 @@ export function withUserLookup<TBase extends AbstractConstructor<TwitterClientBa
         return { success: false, error: `Invalid username: ${username}` };
       }
 
-      const graphqlResult = await this.getUserByScreenNameGraphQL(cleanUsername);
-      if (graphqlResult.success) {
-        return graphqlResult;
-      }
-
-      // If GraphQL definitively says user is unavailable, don't retry with REST
-      if (graphqlResult.error?.includes('not found or unavailable')) {
-        return graphqlResult;
-      }
-
-      // Fallback to REST API for transient GraphQL errors
-      const urls = [
-        `https://x.com/i/api/1.1/users/show.json?screen_name=${encodeURIComponent(cleanUsername)}`,
-        `https://api.twitter.com/1.1/users/show.json?screen_name=${encodeURIComponent(cleanUsername)}`,
-      ];
-
-      let lastError: string | undefined = graphqlResult.error;
-
-      for (const url of urls) {
-        try {
-          const response = await this.fetchWithTimeout(url, {
-            method: 'GET',
-            headers: this.getHeaders(),
-          });
-
-          if (!response.ok) {
-            const text = await response.text();
-            if (response.status === 404) {
-              return { success: false, error: `User @${cleanUsername} not found` };
-            }
-            lastError = this.formatHttpError(response, text);
-            continue;
-          }
-
-          const data = (await response.json()) as {
-            id_str?: string;
-            id?: number;
-            screen_name?: string;
-            name?: string;
-          };
-
-          const userId = data.id_str ?? (data.id ? String(data.id) : null);
-          if (!userId) {
-            lastError = 'Could not parse user ID from response';
-            continue;
-          }
-
-          return {
-            success: true,
-            userId,
-            username: data.screen_name ?? cleanUsername,
-            name: data.name,
-          };
-        } catch (error) {
-          lastError = error instanceof Error ? error.message : String(error);
-        }
-      }
-
-      return { success: false, error: lastError ?? 'Unknown error looking up user' };
+      // No REST fallback: 1.1/users/show.json returns 403/404 for every user, and its 404
+      // used to be misreported as "user not found".
+      return this.getUserByScreenNameGraphQL(cleanUsername);
     }
   }
 

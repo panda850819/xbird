@@ -116,129 +116,15 @@ export function withUsers<TBase extends AbstractConstructor<TwitterClientBase>>(
       return { success: false, error: lastError ?? 'Unknown error fetching followers' };
     }
 
-    private async getFollowingViaRest(userId: string, count: number): Promise<FollowingResult> {
-      const params = new URLSearchParams({
-        user_id: userId,
-        count: String(count),
-        skip_status: 'true',
-        include_user_entities: 'false',
-      });
-
-      const urls = [
-        `https://x.com/i/api/1.1/friends/list.json?${params.toString()}`,
-        `https://api.twitter.com/1.1/friends/list.json?${params.toString()}`,
-      ];
-
-      let lastError: string | undefined;
-
-      for (const url of urls) {
-        try {
-          const response = await this.fetchWithTimeout(url, {
-            method: 'GET',
-            headers: this.getHeaders(),
-          });
-
-          if (!response.ok) {
-            const text = await response.text();
-            lastError = this.formatHttpError(response, text);
-            continue;
-          }
-
-          const data = (await response.json()) as {
-            users?: RestUser[];
-          };
-
-          const users = this.parseUsersFromRestResponse(data.users);
-
-          return { success: true, users };
-        } catch (error) {
-          lastError = error instanceof Error ? error.message : String(error);
-        }
-      }
-
-      return { success: false, error: lastError ?? 'Unknown error fetching following' };
-    }
-
     /**
      * Fetch the account associated with the current cookies
      */
     async getCurrentUser(): Promise<CurrentUserResult> {
-      const candidateUrls = [
-        'https://x.com/i/api/account/settings.json',
-        'https://api.twitter.com/1.1/account/settings.json',
-        'https://x.com/i/api/account/verify_credentials.json?skip_status=true&include_entities=false',
-        'https://api.twitter.com/1.1/account/verify_credentials.json?skip_status=true&include_entities=false',
-      ];
-
       let lastError: string | undefined;
 
-      for (const url of candidateUrls) {
-        try {
-          const response = await this.fetchWithTimeout(url, {
-            method: 'GET',
-            headers: this.getHeaders(),
-          });
-
-          if (!response.ok) {
-            const text = await response.text();
-            lastError = this.formatHttpError(response, text);
-            continue;
-          }
-
-          // biome-ignore lint/suspicious/noExplicitAny: Twitter API response is dynamic here
-          let data: any;
-          try {
-            data = await response.json();
-          } catch (error) {
-            lastError = error instanceof Error ? error.message : String(error);
-            continue;
-          }
-
-          const username =
-            typeof data?.screen_name === 'string'
-              ? data.screen_name
-              : typeof data?.user?.screen_name === 'string'
-                ? data.user.screen_name
-                : null;
-
-          const name =
-            typeof data?.name === 'string'
-              ? data.name
-              : typeof data?.user?.name === 'string'
-                ? data.user.name
-                : (username ?? '');
-
-          const userId =
-            typeof data?.user_id === 'string'
-              ? data.user_id
-              : typeof data?.user_id_str === 'string'
-                ? data.user_id_str
-                : typeof data?.user?.id_str === 'string'
-                  ? data.user.id_str
-                  : typeof data?.user?.id === 'string'
-                    ? data.user.id
-                    : null;
-
-          if (username && userId) {
-            this.clientUserId = userId;
-            return {
-              success: true,
-              user: {
-                id: userId,
-                username,
-                name: name || username,
-              },
-            };
-          }
-
-          lastError = 'Could not determine current user from response';
-        } catch (error) {
-          lastError = error instanceof Error ? error.message : String(error);
-        }
-      }
-
-      // Fallback: scrape the authenticated settings page (HTML) for screen_name/user_id
-      const profilePages = ['https://x.com/settings/account', 'https://twitter.com/settings/account'];
+      // X removed the REST account endpoints (account/settings.json, verify_credentials.json);
+      // the authenticated settings page is the remaining source for the viewer.
+      const profilePages = ['https://x.com/settings/account'];
       for (const page of profilePages) {
         try {
           const response = await this.fetchWithTimeout(page, {
@@ -372,14 +258,6 @@ export function withUsers<TBase extends AbstractConstructor<TwitterClientBase>>(
         const secondAttempt = await tryOnce();
         if (secondAttempt.success) {
           return { success: true, users: secondAttempt.users, nextCursor: secondAttempt.nextCursor };
-        }
-
-        // GraphQL Following can also return 404 (queryId churn / endpoint flakiness).
-        // Fallback to the internal v1.1 REST endpoint used by the web client (cookie-auth; no dev API key).
-        // Note: REST fallback does not support cursor pagination.
-        const restAttempt = await this.getFollowingViaRest(userId, count);
-        if (restAttempt.success) {
-          return restAttempt;
         }
 
         return { success: false, error: secondAttempt.error };
