@@ -1,7 +1,10 @@
 import type { Command } from 'commander';
 import type { CliContext } from '../cli/shared.js';
+import { normalizeHandle } from '../lib/normalize-handle.js';
 import { TwitterClient } from '../lib/twitter-client.js';
 import type { TwitterUser } from '../lib/twitter-client-types.js';
+
+const NUMERIC_ID_REGEX = /^\d+$/;
 
 export function registerUserCommands(program: Command, ctx: CliContext): void {
   program
@@ -167,7 +170,7 @@ export function registerUserCommands(program: Command, ctx: CliContext): void {
   program
     .command('followers')
     .description('Get users that follow you (or another user)')
-    .option('--user <userId>', 'User ID to get followers for (defaults to current user)')
+    .option('--user <handle>', 'Handle to get followers for, e.g. @nasa (defaults to current user)')
     .option('-n, --count <number>', 'Number of users to fetch per page', '20')
     .option('--cursor <cursor>', 'Cursor for pagination (from previous response)')
     .option('--all', 'Fetch all users (paginate automatically)')
@@ -195,6 +198,17 @@ export function registerUserCommands(program: Command, ctx: CliContext): void {
           ctx.fail(`Invalid --max-pages. Expected a positive integer.`);
         }
 
+        let screenName: string | null = null;
+        if (cmdOpts.user !== undefined) {
+          if (NUMERIC_ID_REGEX.test(cmdOpts.user.trim())) {
+            ctx.fail(`followers --user takes a handle (e.g. @nasa), not a numeric user ID.`);
+          }
+          screenName = normalizeHandle(cmdOpts.user);
+          if (!screenName) {
+            ctx.fail(`Invalid --user handle. Expected something like @nasa (letters, digits, underscore; max 15).`);
+          }
+        }
+
         const { cookies, warnings } = await ctx.resolveCredentialsFromOptions(opts);
 
         for (const warning of warnings) {
@@ -207,13 +221,12 @@ export function registerUserCommands(program: Command, ctx: CliContext): void {
 
         const client = new TwitterClient({ cookies, timeoutMs });
 
-        let userId = cmdOpts.user;
-        if (!userId) {
+        if (!screenName) {
           const currentUser = await client.getCurrentUser();
-          if (!currentUser.success || !currentUser.user?.id) {
+          if (!currentUser.success || !currentUser.user?.username) {
             ctx.fail(`Failed to get current user: ${currentUser.error || 'Unknown error'}`);
           }
-          userId = currentUser.user.id;
+          screenName = currentUser.user.username;
         }
 
         if (cmdOpts.all) {
@@ -230,7 +243,7 @@ export function registerUserCommands(program: Command, ctx: CliContext): void {
               console.error(`${ctx.p('info')}Fetching page ${pageNum}...`);
             }
 
-            const result = await client.getFollowers(userId, count, cursor);
+            const result = await client.getFollowers(screenName, count, cursor);
 
             if (!result.success || !result.users) {
               ctx.fail(`Failed to fetch followers: ${result.error}`);
@@ -286,7 +299,7 @@ export function registerUserCommands(program: Command, ctx: CliContext): void {
           }
         } else {
           // Single page fetch
-          const result = await client.getFollowers(userId, count, cmdOpts.cursor);
+          const result = await client.getFollowers(screenName, count, cmdOpts.cursor);
 
           if (result.success && result.users) {
             if (cmdOpts.json) {

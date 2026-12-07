@@ -1,5 +1,7 @@
 import type { AbstractConstructor, Mixin, TwitterClientBase } from './twitter-client-base.js';
 import {
+  RELAY_PROVIDER_VARIABLES,
+  RELAY_QUERY_IDS,
   SETTINGS_NAME_REGEX,
   SETTINGS_SCREEN_NAME_REGEX,
   SETTINGS_USER_ID_REGEX,
@@ -7,28 +9,22 @@ import {
   SETTINGS_VIEWER_SCREEN_NAME_REGEX,
   TWITTER_API_BASE,
 } from './twitter-client-constants.js';
-import { buildFollowersFeatures, buildFollowingFeatures } from './twitter-client-features.js';
-import type { CurrentUserOptions, CurrentUserResult, FollowingResult, TwitterUser } from './twitter-client-types.js';
-import { extractCursorFromInstructions, parseUsersFromInstructions } from './twitter-client-utils.js';
+import { buildFollowingFeatures } from './twitter-client-features.js';
+import type { CurrentUserOptions, CurrentUserResult, FollowingResult } from './twitter-client-types.js';
+import {
+  extractCursorFromInstructions,
+  parseRelayUserTimeline,
+  parseUsersFromInstructions,
+  type RelayTimelineInstruction,
+} from './twitter-client-utils.js';
 import { readCachedViewer, writeCachedViewer } from './viewer-cache.js';
 
-type RestUser = {
-  id_str?: string;
-  id?: string | number;
-  screen_name?: string;
-  name?: string;
-  description?: string;
-  followers_count?: number;
-  friends_count?: number;
-  verified?: boolean;
-  profile_image_url_https?: string;
-  created_at?: string;
-};
+type RelayTimeline = { id?: string; timeline?: { instructions?: RelayTimelineInstruction[] } };
 
 export interface TwitterClientUserMethods {
   getCurrentUser(options?: CurrentUserOptions): Promise<CurrentUserResult>;
   getFollowing(userId: string, count?: number, cursor?: string): Promise<FollowingResult>;
-  getFollowers(userId: string, count?: number, cursor?: string): Promise<FollowingResult>;
+  getFollowers(screenName: string, count?: number, cursor?: string): Promise<FollowingResult>;
 }
 
 export function withUsers<TBase extends AbstractConstructor<TwitterClientBase>>(
@@ -44,77 +40,6 @@ export function withUsers<TBase extends AbstractConstructor<TwitterClientBase>>(
       const primary = await this.getQueryId('Following');
       // Older IDs stay as 404 fallbacks.
       return Array.from(new Set([primary, 'mWYeougg_ocJS2Vr1Vt28w', 'BEkNpEt5pNETESoqMsTEGA']));
-    }
-
-    private async getFollowersQueryIds(): Promise<string[]> {
-      const primary = await this.getQueryId('Followers');
-      return Array.from(new Set([primary, 'kuFUYP9eV1FPoEy4N-pi7w']));
-    }
-
-    private parseUsersFromRestResponse(users: RestUser[] | undefined): TwitterUser[] {
-      return (users ?? [])
-        .map((u) => {
-          const id = typeof u.id_str === 'string' ? u.id_str : typeof u.id === 'number' ? String(u.id) : null;
-          const username = typeof u.screen_name === 'string' ? u.screen_name : null;
-          if (!id || !username) {
-            return null;
-          }
-          return {
-            id,
-            username,
-            name: typeof u.name === 'string' && u.name.length > 0 ? u.name : username,
-            description: typeof u.description === 'string' ? u.description : undefined,
-            followersCount: typeof u.followers_count === 'number' ? u.followers_count : undefined,
-            followingCount: typeof u.friends_count === 'number' ? u.friends_count : undefined,
-            isBlueVerified: typeof u.verified === 'boolean' ? u.verified : undefined,
-            profileImageUrl: typeof u.profile_image_url_https === 'string' ? u.profile_image_url_https : undefined,
-            createdAt: typeof u.created_at === 'string' ? u.created_at : undefined,
-          };
-        })
-        .filter((u) => u !== null);
-    }
-
-    private async getFollowersViaRest(userId: string, count: number): Promise<FollowingResult> {
-      const params = new URLSearchParams({
-        user_id: userId,
-        count: String(count),
-        skip_status: 'true',
-        include_user_entities: 'false',
-      });
-
-      const urls = [
-        `https://x.com/i/api/1.1/followers/list.json?${params.toString()}`,
-        `https://api.twitter.com/1.1/followers/list.json?${params.toString()}`,
-      ];
-
-      let lastError: string | undefined;
-
-      for (const url of urls) {
-        try {
-          const response = await this.fetchWithTimeout(url, {
-            method: 'GET',
-            headers: this.getHeaders(),
-          });
-
-          if (!response.ok) {
-            const text = await response.text();
-            lastError = this.formatHttpError(response, text);
-            continue;
-          }
-
-          const data = (await response.json()) as {
-            users?: RestUser[];
-          };
-
-          const users = this.parseUsersFromRestResponse(data.users);
-
-          return { success: true, users };
-        } catch (error) {
-          lastError = error instanceof Error ? error.message : String(error);
-        }
-      }
-
-      return { success: false, error: lastError ?? 'Unknown error fetching followers' };
     }
 
     /**
@@ -282,109 +207,67 @@ export function withUsers<TBase extends AbstractConstructor<TwitterClientBase>>(
     }
 
     /**
-     * Get users that follow a user
+     * Get users that follow a user. `cursor` is the opaque `nextCursor` of a previous page.
      */
-    async getFollowers(userId: string, count = 20, cursor?: string): Promise<FollowingResult> {
-      const variables: Record<string, unknown> = {
-        userId,
-        count,
-        includePromotedContent: false,
-      };
-
+    async getFollowers(screenName: string, count = 20, cursor?: string): Promise<FollowingResult> {
+      let request: { queryId: string; operation: string; variables: Record<string, unknown> };
       if (cursor) {
-        variables.cursor = cursor;
+        const separator = cursor.indexOf(':');
+        if (separator <= 0) {
+          return { success: false, error: 'Invalid followers cursor. Pass the nextCursor from a previous page.' };
+        }
+        request = {
+          queryId: RELAY_QUERY_IDS.genericTimelineQuery,
+          operation: 'genericTimelineQuery',
+          variables: { timelineId: cursor.slice(0, separator), count, cursor: cursor.slice(separator + 1) },
+        };
+      } else {
+        request = {
+          queryId: RELAY_QUERY_IDS.followersQuery,
+          operation: 'followersQuery',
+          variables: { screenName, count },
+        };
       }
-
-      const features = buildFollowersFeatures();
 
       const params = new URLSearchParams({
-        variables: JSON.stringify(variables),
-        features: JSON.stringify(features),
+        variables: JSON.stringify({ ...request.variables, ...RELAY_PROVIDER_VARIABLES }),
       });
 
-      const tryOnce = async () => {
-        let lastError: string | undefined;
-        let had404 = false;
-        const queryIds = await this.getFollowersQueryIds();
+      try {
+        const response = await this.fetchWithTimeout(
+          `${TWITTER_API_BASE}/${request.queryId}/${request.operation}?${params.toString()}`,
+          { method: 'GET', headers: this.getHeaders() },
+        );
 
-        for (const queryId of queryIds) {
-          const url = `${TWITTER_API_BASE}/${queryId}/Followers?${params.toString()}`;
-
-          try {
-            const response = await this.fetchWithTimeout(url, {
-              method: 'GET',
-              headers: this.getHeaders(),
-            });
-
-            if (response.status === 404) {
-              had404 = true;
-              lastError = `HTTP ${response.status}`;
-              continue;
-            }
-
-            if (!response.ok) {
-              const text = await response.text();
-              return { success: false as const, error: this.formatHttpError(response, text), had404 };
-            }
-
-            const data = (await response.json()) as {
-              data?: {
-                user?: {
-                  result?: {
-                    timeline?: {
-                      timeline?: {
-                        instructions?: Array<{ type?: string; entries?: Array<unknown> }>;
-                      };
-                    };
-                  };
-                };
-              };
-              errors?: Array<{ message: string }>;
-            };
-
-            if (data.errors && data.errors.length > 0) {
-              return { success: false as const, error: data.errors.map((e) => e.message).join(', '), had404 };
-            }
-
-            const instructions = data.data?.user?.result?.timeline?.timeline?.instructions;
-            const users = parseUsersFromInstructions(instructions);
-            const nextCursor = extractCursorFromInstructions(
-              instructions as Array<{ entries?: Array<{ content?: unknown }> }> | undefined,
-            );
-
-            return { success: true as const, users, nextCursor, had404 };
-          } catch (error) {
-            lastError = error instanceof Error ? error.message : String(error);
-          }
+        if (!response.ok) {
+          const text = await response.text();
+          return { success: false, error: this.formatHttpError(response, text) };
         }
 
-        return { success: false as const, error: lastError ?? 'Unknown error fetching followers', had404 };
-      };
+        const data = (await response.json()) as {
+          data?: {
+            user_result_by_screen_name?: { result?: { followers_timeline?: RelayTimeline } };
+            timeline?: RelayTimeline;
+          };
+          errors?: Array<{ message: string }>;
+        };
 
-      const firstAttempt = await tryOnce();
-      if (firstAttempt.success) {
-        return { success: true, users: firstAttempt.users, nextCursor: firstAttempt.nextCursor };
+        if (data.errors && data.errors.length > 0) {
+          return { success: false, error: data.errors.map((e) => e.message).join(', ') };
+        }
+
+        const timeline = cursor
+          ? data.data?.timeline
+          : data.data?.user_result_by_screen_name?.result?.followers_timeline;
+        const { users, nextCursor } = parseRelayUserTimeline(timeline?.timeline?.instructions);
+        return {
+          success: true,
+          users,
+          nextCursor: nextCursor && timeline?.id ? `${timeline.id}:${nextCursor}` : undefined,
+        };
+      } catch (error) {
+        return { success: false, error: error instanceof Error ? error.message : String(error) };
       }
-
-      if (firstAttempt.had404) {
-        await this.refreshQueryIds();
-        const secondAttempt = await tryOnce();
-        if (secondAttempt.success) {
-          return { success: true, users: secondAttempt.users, nextCursor: secondAttempt.nextCursor };
-        }
-
-        // GraphQL Followers regularly returns 404 (queryId churn / endpoint flakiness).
-        // Fallback to the internal v1.1 REST endpoint used by the web client (cookie-auth; no dev API key).
-        // Note: REST fallback does not support cursor pagination.
-        const restAttempt = await this.getFollowersViaRest(userId, count);
-        if (restAttempt.success) {
-          return restAttempt;
-        }
-
-        return { success: false, error: secondAttempt.error };
-      }
-
-      return { success: false, error: firstAttempt.error };
     }
   }
 
