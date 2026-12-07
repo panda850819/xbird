@@ -416,7 +416,7 @@ export function registerUserCommands(program: Command, ctx: CliContext): void {
       }
 
       const client = new TwitterClient({ cookies, timeoutMs, quoteDepth });
-      const result = await client.getCurrentUser();
+      const result = await client.getCurrentUser({ fresh: true });
 
       const credentialSource = cookies.source ?? 'env/auto-detected cookies';
 

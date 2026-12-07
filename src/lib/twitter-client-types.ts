@@ -296,6 +296,10 @@ export type SearchResult =
       nextCursor?: string;
     };
 
+export interface CurrentUserOptions {
+  fresh?: boolean;
+}
+
 export interface CurrentUserResult {
   success: boolean;
   user?: {

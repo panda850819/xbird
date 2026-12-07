@@ -8,8 +8,9 @@ import {
   TWITTER_API_BASE,
 } from './twitter-client-constants.js';
 import { buildFollowersFeatures, buildFollowingFeatures } from './twitter-client-features.js';
-import type { CurrentUserResult, FollowingResult, TwitterUser } from './twitter-client-types.js';
+import type { CurrentUserOptions, CurrentUserResult, FollowingResult, TwitterUser } from './twitter-client-types.js';
 import { extractCursorFromInstructions, parseUsersFromInstructions } from './twitter-client-utils.js';
+import { readCachedViewer, writeCachedViewer } from './viewer-cache.js';
 
 type RestUser = {
   id_str?: string;
@@ -25,7 +26,7 @@ type RestUser = {
 };
 
 export interface TwitterClientUserMethods {
-  getCurrentUser(): Promise<CurrentUserResult>;
+  getCurrentUser(options?: CurrentUserOptions): Promise<CurrentUserResult>;
   getFollowing(userId: string, count?: number, cursor?: string): Promise<FollowingResult>;
   getFollowers(userId: string, count?: number, cursor?: string): Promise<FollowingResult>;
 }
@@ -119,7 +120,21 @@ export function withUsers<TBase extends AbstractConstructor<TwitterClientBase>>(
     /**
      * Fetch the account associated with the current cookies
      */
-    async getCurrentUser(): Promise<CurrentUserResult> {
+    async getCurrentUser(options: CurrentUserOptions = {}): Promise<CurrentUserResult> {
+      if (!options.fresh) {
+        const cached = await readCachedViewer(this.authToken);
+        if (cached) {
+          return { success: true, user: cached };
+        }
+      }
+      const result = await this.fetchCurrentUserFromSettingsPage();
+      if (result.success && result.user) {
+        await writeCachedViewer(this.authToken, result.user);
+      }
+      return result;
+    }
+
+    private async fetchCurrentUserFromSettingsPage(): Promise<CurrentUserResult> {
       let lastError: string | undefined;
 
       // X removed the REST account endpoints (account/settings.json, verify_credentials.json);

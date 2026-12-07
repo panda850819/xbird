@@ -6,11 +6,11 @@ import {
   TARGET_QUERY_ID_OPERATIONS,
   TWITTER_API_BASE,
 } from './twitter-client-constants.js';
-import type { CurrentUserResult, TwitterClientOptions } from './twitter-client-types.js';
+import type { CurrentUserOptions, CurrentUserResult, TwitterClientOptions } from './twitter-client-types.js';
 import { normalizeQuoteDepth } from './twitter-client-utils.js';
 
-// biome-ignore lint/suspicious/noExplicitAny: TS mixin base constructor requirement.
-export type Constructor<T = object> = new (...args: any[]) => T;
+const QUERY_ID_REFRESH_INTERVAL_MS = 60 * 60 * 1000;
+
 // biome-ignore lint/suspicious/noExplicitAny: TS mixin base constructor requirement.
 export type AbstractConstructor<T = object> = abstract new (...args: any[]) => T;
 export type Mixin<TBase extends AbstractConstructor<TwitterClientBase>, TAdded> = abstract new (
@@ -73,7 +73,7 @@ export abstract class TwitterClientBase {
     this.clientDeviceId = randomUUID();
   }
 
-  protected abstract getCurrentUser(): Promise<CurrentUserResult>;
+  protected abstract getCurrentUser(options?: CurrentUserOptions): Promise<CurrentUserResult>;
 
   protected async sleep(ms: number): Promise<void> {
     await new Promise((resolve) => setTimeout(resolve, ms));
@@ -89,7 +89,7 @@ export abstract class TwitterClientBase {
       return;
     }
     try {
-      await runtimeQueryIds.refresh(TARGET_QUERY_ID_OPERATIONS, { force: true });
+      await runtimeQueryIds.refresh(TARGET_QUERY_ID_OPERATIONS, { maxAttemptAgeMs: QUERY_ID_REFRESH_INTERVAL_MS });
     } catch {
       // ignore refresh failures; callers will fall back to baked-in IDs
     }

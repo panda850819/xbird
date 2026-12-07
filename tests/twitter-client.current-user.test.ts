@@ -1,3 +1,7 @@
+import { randomUUID } from 'node:crypto';
+import { mkdir, readFile, writeFile } from 'node:fs/promises';
+import os from 'node:os';
+import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { TwitterClient } from '../src/lib/twitter-client.js';
 import { validCookies } from './twitter-client-fixtures.js';
@@ -89,5 +93,65 @@ describe('TwitterClient getCurrentUser', () => {
     const result = await client.getCurrentUser();
 
     expect(result).toEqual({ success: false, error: 'settings boom' });
+  });
+});
+
+describe('TwitterClient getCurrentUser viewer cache', () => {
+  let mockFetch: ReturnType<typeof vi.fn>;
+  let cachePath: string;
+
+  beforeEach(async () => {
+    mockFetch = vi.fn(async () => page('"viewerId":"424242","viewerScreenName":"me_handle"'));
+    global.fetch = mockFetch as unknown as typeof fetch;
+    const dir = path.join(os.tmpdir(), `xbird-viewer-${randomUUID()}`);
+    await mkdir(dir, { recursive: true });
+    cachePath = path.join(dir, 'viewer-cache.json');
+    process.env.XBIRD_VIEWER_CACHE = cachePath;
+  });
+
+  afterEach(() => {
+    delete process.env.XBIRD_VIEWER_CACHE;
+  });
+
+  it('reuses the viewer across clients with the same auth token', async () => {
+    const first = await new TwitterClient({ cookies: validCookies }).getCurrentUser();
+    const second = await new TwitterClient({ cookies: validCookies }).getCurrentUser();
+
+    expect(second).toEqual(first);
+    expect(second.user?.username).toBe('me_handle');
+    expect(mockFetch).toHaveBeenCalledTimes(1);
+    expect(await readFile(cachePath, 'utf8')).not.toContain(validCookies.authToken);
+  });
+
+  it('fetches again with fresh: true and for a different auth token', async () => {
+    await new TwitterClient({ cookies: validCookies }).getCurrentUser();
+    await new TwitterClient({ cookies: validCookies }).getCurrentUser({ fresh: true });
+    await new TwitterClient({ cookies: { ...validCookies, authToken: 'other-token' } }).getCurrentUser();
+
+    expect(mockFetch).toHaveBeenCalledTimes(3);
+  });
+
+  it('refetches once the cached viewer is older than a day, so a renamed handle is picked up', async () => {
+    await new TwitterClient({ cookies: validCookies }).getCurrentUser();
+    const cached = JSON.parse(await readFile(cachePath, 'utf8')) as { cachedAt: string };
+    cached.cachedAt = new Date(Date.now() - 25 * 60 * 60 * 1000).toISOString();
+    await writeFile(cachePath, JSON.stringify(cached), 'utf8');
+    mockFetch.mockImplementationOnce(async () => page('"viewerId":"424242","viewerScreenName":"renamed"'));
+
+    const result = await new TwitterClient({ cookies: validCookies }).getCurrentUser();
+
+    expect(result.user?.username).toBe('renamed');
+    expect(mockFetch).toHaveBeenCalledTimes(2);
+  });
+
+  it('does not cache a failed lookup', async () => {
+    mockFetch.mockImplementationOnce(async () => ({ ok: false, status: 401, text: async () => '' }));
+
+    const failed = await new TwitterClient({ cookies: validCookies }).getCurrentUser();
+    const retried = await new TwitterClient({ cookies: validCookies }).getCurrentUser();
+
+    expect(failed.success).toBe(false);
+    expect(retried.success).toBe(true);
+    expect(mockFetch).toHaveBeenCalledTimes(2);
   });
 });
