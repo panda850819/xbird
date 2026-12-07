@@ -28,7 +28,6 @@ export const FALLBACK_QUERY_IDS = {
   UserTweets: '7_KBXBpG0zBPRN6UCIV0-w',
   Bookmarks: 'RV1g3b8n_SGOHwkqKYSCFw',
   Following: 'ath0FIohYC_c3Hj3SsxoCg',
-  Followers: 'kuFUYP9eV1FPoEy4N-pi7w',
   Likes: 'JR2gceKucIKcVNB_9JkhsA',
   BookmarkFolderTimeline: 'KJIQpsvxrTfRIlbaRIySHQ',
   ListOwnerships: 'wQcOSjSQ8NtgxIwvYl1lMg',
@@ -51,3 +50,20 @@ export const QUERY_IDS: Record<OperationName, string> = {
 };
 
 export const TARGET_QUERY_ID_OPERATIONS = Object.keys(FALLBACK_QUERY_IDS) as Array<OperationName>;
+
+export const RELAY_QUERY_IDS = {
+  followersQuery: 'GiHMXSqwRCO_44xgE_VZww',
+  genericTimelineQuery: 'RxN79tmBzl_syiit0utIBw',
+} as const;
+
+export const REQUIRED_RELAY_PROVIDER_VARIABLES = {
+  __relay_internal__pv__xclientsfeaturesappviewerisloggedinrelayprovider: false,
+  __relay_internal__pv__xclientsfeaturestranslationgroktranslatedpostenabledrelayprovider: false,
+  __relay_internal__pv__replydownvoteenabledrelayprovider: false,
+  __relay_internal__pv__xclientsfeaturestweetcomponentsgrokanalyzepostrelayprovider: false,
+  __relay_internal__pv__liveeventpostcontextenabledrelayprovider: false,
+  __relay_internal__pv__xclientsfeaturestweetsportspostcontextenabledrelayprovider: false,
+  __relay_internal__pv__xclientsfeaturestranslationnoteautotranslationenabledrelayprovider: false,
+  __relay_internal__pv__xclientsfeaturestweetcomponentspostctapostctafetchenabledrelayprovider: false,
+  __relay_internal__pv__timelineuserbioautotranslationrelayprovider: false,
+} as const;

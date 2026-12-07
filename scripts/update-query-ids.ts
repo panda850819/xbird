@@ -17,7 +17,6 @@ const TARGET_OPERATIONS = [
   'Bookmarks',
   'BookmarkFolderTimeline',
   'Following',
-  'Followers',
   'Likes',
   'ExploreSidebar',
   'ExplorePage',

@@ -78,12 +78,12 @@ client.getListMemberships(count)
 client.getListTimeline(listId, count, { includeRaw?: boolean })
 client.getCurrentUser()
 client.getFollowing(userId, count, cursor)
-client.getFollowers(userId, count, cursor)
+client.getFollowers(screenName, count, cursor) // cursor: nextCursor of the previous page
 client.getUserTweets(userId, count, { includeRaw?: boolean })
 client.getNews(count, { aiOnly, withTweets, tweetsPerItem, tabs, includeRaw })
 ```
 
-Use `getUserIdByUsername(handle)` before `getUserTweets`, `getFollowing`, or `getFollowers` when only a handle is available.
+Use `getUserIdByUsername(handle)` before `getUserTweets` or `getFollowing` when only a handle is available. `getFollowers` takes the handle itself (without `@`).
 
 ## Bounded pagination
 

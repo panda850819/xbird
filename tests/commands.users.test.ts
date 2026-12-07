@@ -214,4 +214,53 @@ describe('users commands', () => {
     expect(payload.nextCursor).toBeNull();
     expect(followingSpy).toHaveBeenCalledTimes(2);
   });
+
+  it('rejects a numeric followers --user before fetching', async () => {
+    const program = new Command();
+    registerUserCommands(program, baseCtx);
+    const followersSpy = vi.spyOn(TwitterClient.prototype, 'getFollowers');
+    const exitSpy = vi.spyOn(process, 'exit').mockImplementation(((code?: number) => {
+      throw new Error(`exit ${code}`);
+    }) as never);
+    const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+
+    await expect(program.parseAsync(['node', 'xbird', 'followers', '--user', '11348282'])).rejects.toThrow('exit');
+    expect(errorSpy).toHaveBeenCalledWith(expect.stringContaining('takes a handle'));
+    expect(followersSpy).not.toHaveBeenCalled();
+    expect(exitSpy).toHaveBeenCalled();
+  });
+
+  it('passes a normalized followers --user handle to the client', async () => {
+    const program = new Command();
+    registerUserCommands(program, baseCtx);
+    const currentUserSpy = vi.spyOn(TwitterClient.prototype, 'getCurrentUser');
+    const followersSpy = vi.spyOn(TwitterClient.prototype, 'getFollowers').mockResolvedValue({
+      success: true,
+      users: [{ id: '1', username: 'alpha', name: 'Alpha' }],
+    });
+    vi.spyOn(console, 'log').mockImplementation(() => undefined);
+
+    await program.parseAsync(['node', 'xbird', 'followers', '--user', '@nasa', '--json']);
+
+    expect(followersSpy).toHaveBeenCalledWith('nasa', 20, undefined);
+    expect(currentUserSpy).not.toHaveBeenCalled();
+  });
+
+  it('defaults followers to the current user handle', async () => {
+    const program = new Command();
+    registerUserCommands(program, baseCtx);
+    vi.spyOn(TwitterClient.prototype, 'getCurrentUser').mockResolvedValue({
+      success: true,
+      user: { id: '123', username: 'tester', name: 'Tester' },
+    });
+    const followersSpy = vi.spyOn(TwitterClient.prototype, 'getFollowers').mockResolvedValue({
+      success: true,
+      users: [],
+    });
+    vi.spyOn(console, 'log').mockImplementation(() => undefined);
+
+    await program.parseAsync(['node', 'xbird', 'followers', '--json']);
+
+    expect(followersSpy).toHaveBeenCalledWith('tester', 20, undefined);
+  });
 });

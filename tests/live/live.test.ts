@@ -262,7 +262,7 @@ d('live CLI (Twitter/X)', () => {
 
   it('followers returns JSON array', async () => {
     const followers = await runXbird(
-      [...baseArgs, '--cookie-timeout', cookieTimeoutArg, 'followers', '--user', userId, '-n', '10', '--json'],
+      [...baseArgs, '--cookie-timeout', cookieTimeoutArg, 'followers', '--user', handle, '-n', '10', '--json'],
       {
         timeoutMs: 45_000,
       },

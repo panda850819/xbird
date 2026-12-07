@@ -36,7 +36,6 @@ export function registerQueryIdsCommand(program: Command, ctx: CliContext): void
         'UserArticlesTweets',
         'Bookmarks',
         'Following',
-        'Followers',
         'Likes',
       ];
 
