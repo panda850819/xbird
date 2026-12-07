@@ -53,6 +53,7 @@ export type RuntimeQueryIdSnapshot = {
     pages: string[];
     bundles: string[];
   };
+  lastAttemptAt?: string;
 };
 
 export type RuntimeQueryIdSnapshotInfo = {
@@ -68,12 +69,17 @@ export type RuntimeQueryIdsOptions = {
   fetchImpl?: typeof fetch;
 };
 
+export type RefreshOptions = {
+  force?: boolean;
+  maxAttemptAgeMs?: number;
+};
+
 export type RuntimeQueryIdStore = {
   cachePath: string;
   ttlMs: number;
   getSnapshotInfo: () => Promise<RuntimeQueryIdSnapshotInfo | null>;
   getQueryId: (operationName: string) => Promise<string | null>;
-  refresh: (operationNames: string[], opts?: { force?: boolean }) => Promise<RuntimeQueryIdSnapshotInfo | null>;
+  refresh: (operationNames: string[], opts?: RefreshOptions) => Promise<RuntimeQueryIdSnapshotInfo | null>;
   clearMemory: () => void;
 };
 
@@ -124,6 +130,7 @@ function parseSnapshot(raw: unknown): RuntimeQueryIdSnapshot | null {
   return {
     fetchedAt,
     ttlMs,
+    ...(typeof record.lastAttemptAt === 'string' ? { lastAttemptAt: record.lastAttemptAt } : {}),
     ids: normalizedIds,
     discovery: {
       pages: pages.filter((p) => typeof p === 'string') as string[],
@@ -277,7 +284,7 @@ export function createRuntimeQueryIdStore(options: RuntimeQueryIdsOptions = {}):
 
   const refresh = async (
     operationNames: string[],
-    opts: { force?: boolean } = {},
+    opts: RefreshOptions = {},
   ): Promise<RuntimeQueryIdSnapshotInfo | null> => {
     if (refreshInFlight) {
       return refreshInFlight;
@@ -285,15 +292,36 @@ export function createRuntimeQueryIdStore(options: RuntimeQueryIdsOptions = {}):
 
     refreshInFlight = (async () => {
       const current = await getSnapshotInfo();
-      if (!opts.force && current?.isFresh) {
+      const attemptAgeMs = Date.now() - Date.parse(current?.snapshot.lastAttemptAt ?? '');
+      const upToDate = opts.maxAttemptAgeMs === undefined ? current?.isFresh : attemptAgeMs < opts.maxAttemptAgeMs;
+      if (!opts.force && upToDate) {
         return current;
       }
 
+      const attemptedAt = new Date().toISOString();
+      const recordFailedAttempt = async () => {
+        const base = current?.snapshot ?? {
+          fetchedAt: new Date(0).toISOString(),
+          ttlMs,
+          ids: {},
+          discovery: { pages: [...DISCOVERY_PAGES], bundles: [] },
+        };
+        memorySnapshot = { ...base, lastAttemptAt: attemptedAt };
+        await writeSnapshotToDisk(cachePath, memorySnapshot);
+      };
+
       const targets = new Set(operationNames);
-      const bundleUrls = await discoverBundles(fetchImpl);
+      let bundleUrls: string[];
+      try {
+        bundleUrls = await discoverBundles(fetchImpl);
+      } catch (error) {
+        await recordFailedAttempt();
+        throw error;
+      }
       const discovered = await fetchAndExtract(fetchImpl, bundleUrls, targets);
       if (discovered.size === 0) {
-        return current ?? null;
+        await recordFailedAttempt();
+        return getSnapshotInfo();
       }
 
       const ids: Record<string, string> = {};
@@ -305,7 +333,8 @@ export function createRuntimeQueryIdStore(options: RuntimeQueryIdsOptions = {}):
       }
 
       const snapshot: RuntimeQueryIdSnapshot = {
-        fetchedAt: new Date().toISOString(),
+        fetchedAt: attemptedAt,
+        lastAttemptAt: attemptedAt,
         ttlMs,
         ids,
         discovery: {

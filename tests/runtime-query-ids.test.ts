@@ -140,4 +140,54 @@ describe('runtime-query-ids', () => {
       'No client bundles discovered; x.com layout may have changed.',
     );
   });
+
+  it('skips a refresh within maxAttemptAgeMs of a failed attempt, even with no cache yet', async () => {
+    const cacheDir = path.join(os.tmpdir(), `xbird-test-${randomUUID()}`);
+    await mkdir(cacheDir, { recursive: true });
+    const cachePath = path.join(cacheDir, 'query-ids.json');
+    const fetchMock = vi.fn(async () => new Response('<html>no bundles</html>', { status: 200 }));
+    const fetchImpl = fetchMock as unknown as typeof fetch;
+
+    const first = createRuntimeQueryIdStore({ cachePath, fetchImpl });
+    await expect(first.refresh(['Followers'], { maxAttemptAgeMs: 60_000 })).rejects.toThrow(
+      'No client bundles discovered',
+    );
+    const callsAfterFirst = fetchMock.mock.calls.length;
+    expect(callsAfterFirst).toBeGreaterThan(0);
+
+    const second = createRuntimeQueryIdStore({ cachePath, fetchImpl });
+    await second.refresh(['Followers'], { maxAttemptAgeMs: 60_000 });
+    expect(fetchMock.mock.calls.length).toBe(callsAfterFirst);
+    expect(await second.getQueryId('Followers')).toBeNull();
+
+    await expect(second.refresh(['Followers'], { force: true })).rejects.toThrow('No client bundles discovered');
+    expect(fetchMock.mock.calls.length).toBeGreaterThan(callsAfterFirst);
+  });
+
+  it('keeps cached IDs when a refresh attempt fails', async () => {
+    const cacheDir = path.join(os.tmpdir(), `xbird-test-${randomUUID()}`);
+    await mkdir(cacheDir, { recursive: true });
+    const cachePath = path.join(cacheDir, 'query-ids.json');
+    await writeFile(
+      cachePath,
+      JSON.stringify({
+        fetchedAt: new Date(0).toISOString(),
+        ttlMs: 1000,
+        ids: { Followers: 'OLD' },
+        discovery: { pages: [], bundles: [] },
+      }),
+      'utf8',
+    );
+    const fetchMock = vi.fn(async () => new Response('<html>no bundles</html>', { status: 200 }));
+
+    const store = createRuntimeQueryIdStore({ cachePath, fetchImpl: fetchMock as unknown as typeof fetch });
+    await expect(store.refresh(['Followers'], { maxAttemptAgeMs: 60_000 })).rejects.toThrow(
+      'No client bundles discovered',
+    );
+    const calls = fetchMock.mock.calls.length;
+    await store.refresh(['Followers'], { maxAttemptAgeMs: 60_000 });
+
+    expect(fetchMock.mock.calls.length).toBe(calls);
+    expect(await store.getQueryId('Followers')).toBe('OLD');
+  });
 });
