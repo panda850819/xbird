@@ -155,6 +155,33 @@ describe('getCliVersion', () => {
     });
   });
 
+  it('resolves a linked worktree branch through the commondir ref store', () => {
+    withTempDir((dir) => {
+      const commonDir = path.join(dir, 'main', '.git');
+      const worktreeGitDir = path.join(commonDir, 'worktrees', 'feature');
+      fs.mkdirSync(path.join(commonDir, 'refs', 'heads'), { recursive: true });
+      fs.mkdirSync(worktreeGitDir, { recursive: true });
+      fs.writeFileSync(path.join(worktreeGitDir, 'HEAD'), 'ref: refs/heads/feature\n');
+      fs.writeFileSync(path.join(worktreeGitDir, 'commondir'), '../..\n');
+      fs.writeFileSync(path.join(commonDir, 'refs', 'heads', 'feature'), 'dddddddddddddddddddddddddddddddddddddddd\n');
+
+      const worktree = path.join(dir, 'wt');
+      fs.mkdirSync(worktree);
+      fs.writeFileSync(path.join(worktree, '.git'), `gitdir: ${worktreeGitDir}\n`);
+      const entry = path.join(worktree, 'entry.ts');
+      fs.writeFileSync(entry, '// noop');
+
+      expect(resolveGitSha(pathToFileURL(entry).href)).toBe('dddddddd');
+
+      fs.rmSync(path.join(commonDir, 'refs', 'heads', 'feature'));
+      fs.writeFileSync(
+        path.join(commonDir, 'packed-refs'),
+        'eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee refs/heads/feature\n',
+      );
+      expect(resolveGitSha(pathToFileURL(entry).href)).toBe('eeeeeeee');
+    });
+  });
+
   it('returns null when no git directory exists', () => {
     withTempDir((dir) => {
       const entry = path.join(dir, 'nested', 'entry.ts');
