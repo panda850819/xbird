@@ -1,9 +1,9 @@
 import type { AbstractConstructor, Mixin, TwitterClientBase } from './twitter-client-base.js';
 import { TWITTER_API_BASE, TWITTER_GRAPHQL_POST_URL } from './twitter-client-constants.js';
-import type { BookmarkMutationResult } from './twitter-client-types.js';
+import type { MutationResult } from './twitter-client-types.js';
 
 export interface TwitterClientBookmarkMethods {
-  unbookmark(tweetId: string): Promise<BookmarkMutationResult>;
+  unbookmark(tweetId: string): Promise<MutationResult>;
 }
 
 export function withBookmarks<TBase extends AbstractConstructor<TwitterClientBase>>(
@@ -15,7 +15,7 @@ export function withBookmarks<TBase extends AbstractConstructor<TwitterClientBas
       super(...args);
     }
 
-    async unbookmark(tweetId: string): Promise<BookmarkMutationResult> {
+    async unbookmark(tweetId: string): Promise<MutationResult> {
       // TODO: verify if DeleteBookmark requires client user ID or additional payload fields; add ensureClientUserId() if needed (needs live API test).
       const variables = { tweet_id: tweetId };
       let queryId = await this.getQueryId('DeleteBookmark');
@@ -25,7 +25,7 @@ export function withBookmarks<TBase extends AbstractConstructor<TwitterClientBas
       const buildHeaders = () => ({ ...this.getHeaders(), referer: `https://x.com/i/status/${tweetId}` });
       let body = buildBody();
 
-      const parseResponse = async (response: Response): Promise<BookmarkMutationResult> => {
+      const parseResponse = async (response: Response): Promise<MutationResult> => {
         if (!response.ok) {
           const text = await response.text();
           return { success: false, error: this.formatHttpError(response, text) };

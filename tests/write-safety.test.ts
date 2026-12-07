@@ -28,7 +28,7 @@ describe('write safety', () => {
     });
   });
 
-  it('previews tweet, reply, and unbookmark without credentials or network access', () => {
+  it('previews tweet, reply, unbookmark, like, and unlike without credentials or network access', () => {
     const tweet = runCli(['--dry-run', 'tweet', 'hello']);
     expect(tweet.status).toBe(0);
     expect(tweet.stdout).toContain('Dry run: would post tweet');
@@ -41,13 +41,28 @@ describe('write safety', () => {
     const unbookmark = runCli(['--dry-run', 'unbookmark', '12345678']);
     expect(unbookmark.status).toBe(0);
     expect(unbookmark.stdout).toContain('Dry run: would remove bookmark for 12345678');
+
+    const like = runCli(['--dry-run', 'like', '12345678', 'https://x.com/a/status/87654321']);
+    expect(like.status).toBe(0);
+    expect(like.stdout).toContain('Dry run: would like 12345678');
+    expect(like.stdout).toContain('Dry run: would like 87654321');
+
+    const unlike = runCli(['--dry-run', 'unlike', '12345678']);
+    expect(unlike.status).toBe(0);
+    expect(unlike.stdout).toContain('Dry run: would unlike 12345678');
   });
 
   it('blocks mutation commands before credential resolution', () => {
-    const result = runCli(['tweet', 'hello'], { XBIRD_DISABLE_LIVE_WRITES: '1' });
+    for (const args of [
+      ['tweet', 'hello'],
+      ['like', '12345678'],
+      ['unlike', '12345678'],
+    ]) {
+      const result = runCli(args, { XBIRD_DISABLE_LIVE_WRITES: '1' });
 
-    expect(result.status).toBe(1);
-    expect(result.stderr).toContain('Live writes are disabled by XBIRD_DISABLE_LIVE_WRITES');
-    expect(result.stderr).not.toContain('Missing required credentials');
+      expect(result.status).toBe(1);
+      expect(result.stderr).toContain('Live writes are disabled by XBIRD_DISABLE_LIVE_WRITES');
+      expect(result.stderr).not.toContain('Missing required credentials');
+    }
   });
 });

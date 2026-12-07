@@ -43,7 +43,7 @@ Never print, log, paste, or commit `auth_token`, `ct0`, `AUTH_TOKEN`, or `CT0`. 
 ## Safe operating rules
 
 - Read-only commands may run directly when they satisfy the user's request.
-- Treat `tweet`, `reply`, and `unbookmark` as external mutations. Show the exact intended action with `--dry-run` and obtain confirmation unless the user explicitly requested that mutation in the current message.
+- Treat `tweet`, `reply`, `unbookmark`, `like`, and `unlike` as external mutations. Show the exact intended action with `--dry-run` and obtain confirmation unless the user explicitly requested that mutation in the current message.
 - Respect `XBIRD_DISABLE_LIVE_WRITES=1`. Do not unset or bypass it; `--dry-run` remains available.
 - For mutations, pass `--expect-user @handle` whenever the intended account is known. Refuse an account mismatch.
 - Start pagination with a bounded count or `--max-pages`. Do not use `--all` without a clear need.
@@ -81,9 +81,12 @@ xbird list-timeline <list-id-or-url> -n 20 --json
 xbird --dry-run --expect-user @handle tweet "<text>"
 xbird --dry-run --expect-user @handle reply <tweet-id-or-url> "<text>"
 xbird --dry-run --expect-user @handle unbookmark <tweet-id-or-url>
+xbird --dry-run --expect-user @handle like <tweet-id-or-url...>
 xbird --expect-user @handle tweet "<text>"
 xbird --expect-user @handle reply <tweet-id-or-url> "<text>"
 xbird --expect-user @handle unbookmark <tweet-id-or-url>
+xbird --expect-user @handle like <tweet-id-or-url...>
+xbird --expect-user @handle unlike <tweet-id-or-url...>
 ```
 
 When parsing CLI output in code, capture the JSON envelope from stdout, keep stderr for diagnostics, and read the command payload from `.data`:
