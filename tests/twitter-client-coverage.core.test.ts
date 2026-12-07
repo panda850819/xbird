@@ -23,7 +23,6 @@ type TwitterClientPrivate = TwitterClient & {
   getBaseHeaders: () => Record<string, string>;
   fetchUserArticlePlainText: (userId: string, tweetId: string) => Promise<{ title?: string; plainText?: string }>;
   fetchTweetDetail: (tweetId: string) => Promise<{ success: true } | { success: false; error: string }>;
-  postStatusUpdate: (input: { text: string }) => Promise<{ success: boolean; error?: string }>;
 };
 
 const makeResponse = (overrides: Partial<ResponseLike> = {}): ResponseLike => ({
@@ -309,20 +308,6 @@ describe('TwitterClient core coverage', () => {
       const client = new TwitterClient({ cookies: validCookies });
       const clientPrivate = client as unknown as TwitterClientPrivate;
       const result = await clientPrivate.fetchTweetDetail('1');
-
-      expect(result.success).toBe(false);
-      expect(result.error).toContain('boom');
-    });
-  });
-
-  describe('postStatusUpdate error handling', () => {
-    it('returns an error when postStatusUpdate throws', async () => {
-      const mockFetch = vi.fn().mockRejectedValueOnce(new Error('boom'));
-      global.fetch = mockFetch as unknown as typeof fetch;
-
-      const client = new TwitterClient({ cookies: validCookies });
-      const clientPrivate = client as unknown as TwitterClientPrivate;
-      const result = await clientPrivate.postStatusUpdate({ text: 'hello' });
 
       expect(result.success).toBe(false);
       expect(result.error).toContain('boom');

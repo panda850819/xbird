@@ -1,8 +1,10 @@
 import { randomBytes, randomUUID } from 'node:crypto';
-import { runtimeQueryIds } from './runtime-query-ids.js';
+import { type RuntimeQueryIdSnapshot, runtimeQueryIds } from './runtime-query-ids.js';
 import {
   type OperationName,
   QUERY_IDS,
+  RELAY_QUERY_IDS,
+  REQUIRED_RELAY_PROVIDER_VARIABLES,
   TARGET_QUERY_ID_OPERATIONS,
   TWITTER_API_BASE,
 } from './twitter-client-constants.js';
@@ -24,6 +26,22 @@ export function hasTwitterErrorCode(body: string, code: number): boolean {
   } catch {
     return false;
   }
+}
+
+export type RelayOperationName = keyof typeof RELAY_QUERY_IDS;
+
+export interface RelayQuery {
+  queryId: string;
+  providers: readonly string[];
+}
+
+function relayQuery(snapshot: RuntimeQueryIdSnapshot | undefined, operation: RelayOperationName): RelayQuery {
+  // Only Relay discovery writes `providers`; an id without it is a legacy-discovered one under the same name.
+  const providers = snapshot?.providers?.[operation];
+  const queryId = providers && snapshot?.ids[operation];
+  return queryId
+    ? { queryId, providers }
+    : { queryId: RELAY_QUERY_IDS[operation], providers: REQUIRED_RELAY_PROVIDER_VARIABLES };
 }
 
 export interface GraphqlReadRequest {
@@ -93,6 +111,27 @@ export abstract class TwitterClientBase {
     } catch {
       // ignore refresh failures; callers will fall back to baked-in IDs
     }
+  }
+
+  protected async withRelayQuery<T>(
+    operation: RelayOperationName,
+    run: (query: RelayQuery) => Promise<T & { staleQuery?: boolean }>,
+  ): Promise<T> {
+    const cached = relayQuery((await runtimeQueryIds.getSnapshotInfo())?.snapshot, operation);
+    const { staleQuery, ...first } = await run(cached);
+    if (!staleQuery) {
+      return first as T;
+    }
+
+    const refreshed = await runtimeQueryIds
+      .refresh(Object.keys(RELAY_QUERY_IDS), { maxAttemptAgeMs: QUERY_ID_REFRESH_INTERVAL_MS })
+      .catch(() => null);
+    const discovered = relayQuery(refreshed?.snapshot, operation);
+    if (discovered.queryId === cached.queryId && discovered.providers.join() === cached.providers.join()) {
+      return first as T;
+    }
+    const { staleQuery: _, ...retried } = await run(discovered);
+    return retried as T;
   }
 
   protected async getTweetDetailQueryIds(): Promise<string[]> {

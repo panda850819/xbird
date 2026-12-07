@@ -5,7 +5,6 @@ export const TWITTER_API_BASE = 'https://x.com/i/api/graphql';
 export const TWITTER_GRAPHQL_POST_URL = 'https://x.com/i/api/graphql';
 export const TWITTER_UPLOAD_URL = 'https://upload.twitter.com/i/media/upload.json';
 export const TWITTER_MEDIA_METADATA_URL = 'https://x.com/i/api/1.1/media/metadata/create.json';
-export const TWITTER_STATUS_UPDATE_URL = 'https://x.com/i/api/1.1/statuses/update.json';
 export const SETTINGS_SCREEN_NAME_REGEX = /"screen_name":"([^"]+)"/;
 export const SETTINGS_USER_ID_REGEX = /"user_id"\s*:\s*"(\d+)"/;
 // The settings page embeds the logged-in viewer as plain JSON fields; prefer these over the
@@ -18,7 +17,6 @@ export const SETTINGS_NAME_REGEX = /"name":"([^"\\]*(?:\\.[^"\\]*)*)"/;
 // scripts/update-query-ids.ts. The fallback values keep the client usable if
 // the file is missing or incomplete.
 export const FALLBACK_QUERY_IDS = {
-  CreateTweet: 'TAJw1rBsjAtdNgTdlo2oeg',
   CreateRetweet: 'ojPdsZsimiJrUGLR1sjUtA',
   FavoriteTweet: 'lI07N6Otwv1PhnEgXILM7A',
   DeleteBookmark: 'Wlmlj2-xzyS1GN3a6cj-mQ',
@@ -52,6 +50,7 @@ export const QUERY_IDS: Record<OperationName, string> = {
 export const TARGET_QUERY_ID_OPERATIONS = Object.keys(FALLBACK_QUERY_IDS) as Array<OperationName>;
 
 export const RELAY_QUERY_IDS = {
+  CreateTweet: 'k_VCwXXmI3UK310g-HTKLg',
   followersQuery: 'GiHMXSqwRCO_44xgE_VZww',
   genericTimelineQuery: 'RxN79tmBzl_syiit0utIBw',
 } as const;

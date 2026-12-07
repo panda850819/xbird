@@ -29,7 +29,6 @@ export function registerQueryIdsCommand(program: Command, ctx: CliContext): void
     .option('--fresh', 'Force refresh (downloads X client bundles, ~15 s)', false)
     .action(async (cmdOpts: { json?: boolean; fresh?: boolean }) => {
       const operations = [
-        'CreateTweet',
         'CreateRetweet',
         'FavoriteTweet',
         'TweetDetail',

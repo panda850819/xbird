@@ -22,7 +22,7 @@ describe('runtime-query-ids', () => {
       </html>
     `;
     const js = [
-      `e.exports={queryId:"AAA",operationName:"CreateTweet"}`,
+      `e.exports={queryId:"AAA",operationName:"Bookmarks"}`,
       `e.exports={queryId:"BBB",operationName:"CreateRetweet"}`,
       `e.exports={queryId:"CCC",operationName:"FavoriteTweet"}`,
       `e.exports={queryId:"DDD",operationName:"TweetDetail"}`,
@@ -49,11 +49,11 @@ describe('runtime-query-ids', () => {
       fetchImpl: fetchMock as unknown as typeof fetch,
     });
     const info = await store.refresh(
-      ['CreateTweet', 'CreateRetweet', 'FavoriteTweet', 'TweetDetail', 'SearchTimeline', 'UserArticlesTweets'],
+      ['Bookmarks', 'CreateRetweet', 'FavoriteTweet', 'TweetDetail', 'SearchTimeline', 'UserArticlesTweets'],
       { force: true },
     );
 
-    expect(info?.snapshot.ids.CreateTweet).toBe('AAA');
+    expect(info?.snapshot.ids.Bookmarks).toBe('AAA');
     expect(info?.snapshot.ids.TweetDetail).toBe('DDD');
     expect(info?.cachePath).toBe(cachePath);
 
@@ -71,17 +71,17 @@ describe('runtime-query-ids', () => {
     const snapshot = {
       fetchedAt: new Date().toISOString(),
       ttlMs: 60_000,
-      ids: { CreateTweet: 'AAA' },
+      ids: { Bookmarks: 'AAA' },
       discovery: { pages: ['https://x.com/'], bundles: ['main.js'] },
     };
     await writeFile(cachePath, JSON.stringify(snapshot), 'utf8');
 
     const fetchMock = vi.fn();
     const store = createRuntimeQueryIdStore({ fetchImpl: fetchMock as unknown as typeof fetch });
-    const info = await store.refresh(['CreateTweet']);
+    const info = await store.refresh(['Bookmarks']);
 
     expect(store.cachePath).toBe(cachePath);
-    expect(info?.snapshot.ids.CreateTweet).toBe('AAA');
+    expect(info?.snapshot.ids.Bookmarks).toBe('AAA');
     expect(fetchMock).not.toHaveBeenCalled();
 
     store.clearMemory();
@@ -95,7 +95,7 @@ describe('runtime-query-ids', () => {
     const snapshot = {
       fetchedAt: new Date(0).toISOString(),
       ttlMs: 1,
-      ids: { CreateTweet: 'AAA' },
+      ids: { Bookmarks: 'AAA' },
       discovery: { pages: ['https://x.com/'], bundles: ['main.test.js'] },
     };
     await writeFile(cachePath, JSON.stringify(snapshot), 'utf8');
@@ -120,8 +120,8 @@ describe('runtime-query-ids', () => {
       fetchImpl: fetchMock as unknown as typeof fetch,
     });
 
-    const info = await store.refresh(['CreateTweet']);
-    expect(info?.snapshot.ids.CreateTweet).toBe('AAA');
+    const info = await store.refresh(['Bookmarks']);
+    expect(info?.snapshot.ids.Bookmarks).toBe('AAA');
   });
 
   it('throws when no bundles can be discovered', async () => {
@@ -136,7 +136,7 @@ describe('runtime-query-ids', () => {
       fetchImpl: fetchMock as unknown as typeof fetch,
     });
 
-    await expect(store.refresh(['CreateTweet'], { force: true })).rejects.toThrow(
+    await expect(store.refresh(['Bookmarks'], { force: true })).rejects.toThrow(
       'No client bundles discovered; x.com layout may have changed.',
     );
   });
@@ -258,14 +258,14 @@ describe('runtime-query-ids', () => {
       const fetchMock = vi.fn(async (url: string | URL) =>
         String(url).startsWith('https://x.com/')
           ? new Response(`<script src="https://abs.twimg.com/responsive-web/client-web/main.js"></script>`)
-          : new Response('e.exports={queryId:"AAA",operationName:"CreateTweet"}'),
+          : new Response('e.exports={queryId:"AAA",operationName:"Bookmarks"}'),
       );
       const store = createRuntimeQueryIdStore({
         cachePath: await tempCache(),
         fetchImpl: fetchMock as unknown as typeof fetch,
       });
 
-      await store.refresh(['CreateTweet'], { force: true });
+      await store.refresh(['Bookmarks'], { force: true });
 
       expect(requested(fetchMock).some((url) => url.includes('/x-web/'))).toBe(false);
     });
@@ -277,7 +277,7 @@ describe('runtime-query-ids', () => {
         JSON.stringify({
           fetchedAt: new Date(0).toISOString(),
           ttlMs: 1000,
-          ids: { CreateTweet: 'OLD', Likes: 'KEEP' },
+          ids: { Bookmarks: 'OLD', Likes: 'KEEP' },
           discovery: { pages: [], bundles: [] },
         }),
         'utf8',
@@ -288,7 +288,7 @@ describe('runtime-query-ids', () => {
       });
       const store = createRuntimeQueryIdStore({ cachePath, fetchImpl: fetchMock as unknown as typeof fetch });
 
-      const info = await store.refresh(['CreateTweet', 'followersQuery'], { force: true });
+      const info = await store.refresh(['Bookmarks', 'followersQuery'], { force: true });
 
       expect(info?.snapshot.ids).toEqual({ Likes: 'KEEP', followersQuery: 'F3' });
     });
