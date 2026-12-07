@@ -72,7 +72,6 @@ describe('TwitterClient following pagination', () => {
     const client = new TwitterClient({ cookies: validCookies });
     const clientPrivate = client as unknown as TwitterClientPrivate;
     clientPrivate.getFollowingQueryIds = async () => ['q1'];
-    clientPrivate.getFollowingViaRest = vi.fn();
 
     const result = await client.getFollowing('user-id', 3);
 
@@ -112,7 +111,6 @@ describe('TwitterClient following pagination', () => {
     const client = new TwitterClient({ cookies: validCookies });
     const clientPrivate = client as unknown as TwitterClientPrivate;
     clientPrivate.getFollowingQueryIds = async () => ['q1'];
-    clientPrivate.getFollowingViaRest = vi.fn();
 
     const result = await client.getFollowing('user-id', 20, 'prev-cursor-xyz');
 
@@ -150,7 +148,6 @@ describe('TwitterClient following pagination', () => {
     const client = new TwitterClient({ cookies: validCookies });
     const clientPrivate = client as unknown as TwitterClientPrivate;
     clientPrivate.getFollowingQueryIds = async () => ['q1'];
-    clientPrivate.getFollowingViaRest = vi.fn();
 
     const result = await client.getFollowing('user-id', 20);
 
@@ -168,7 +165,6 @@ describe('TwitterClient following pagination', () => {
     const client = new TwitterClient({ cookies: validCookies });
     const clientPrivate = client as unknown as TwitterClientPrivate;
     clientPrivate.getFollowingQueryIds = async () => ['q1'];
-    clientPrivate.getFollowingViaRest = vi.fn().mockResolvedValue({ success: false, error: 'rest fail' });
 
     const result = await client.getFollowing('user-id', 3);
 
