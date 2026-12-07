@@ -77,6 +77,78 @@ describe('TwitterClient lists memberships', () => {
       expect(result.lists?.[0].owner?.username).toBe('otheruser');
     });
 
+    it('returns lists when X adds field errors for list banners', async () => {
+      const bannerError = (index: number) => ({
+        message: 'BadRequest: com.twitter.strato.serialization.DecodeException',
+        path: [
+          'user',
+          'result',
+          'timeline',
+          'timeline',
+          'instructions',
+          0,
+          'entries',
+          index,
+          'content',
+          'itemContent',
+          'list',
+          'default_banner_media_results',
+          'result',
+        ],
+      });
+      const listEntry = (id: string, name: string) => ({ content: { itemContent: { list: { id_str: id, name } } } });
+      mockFetch.mockResolvedValueOnce({
+        ok: true,
+        status: 200,
+        json: async () => ({
+          data: {
+            user: {
+              result: {
+                timeline: {
+                  timeline: { instructions: [{ entries: [listEntry('7001', 'First'), listEntry('7002', 'Second')] }] },
+                },
+              },
+            },
+          },
+          errors: [bannerError(0), bannerError(1)],
+        }),
+      });
+
+      const client = new TwitterClient({ cookies: validCookies });
+      const clientPrivate = client as unknown as TwitterClientPrivate;
+      clientPrivate.getCurrentUser = async () => ({
+        success: true,
+        user: { id: '12345', username: 'testuser', name: 'Test User' },
+      });
+      clientPrivate.getListMembershipsQueryIds = async () => ['test'];
+
+      const result = await client.getListMemberships(100);
+
+      expect(result.success).toBe(true);
+      expect(result.lists?.map((list) => list.id)).toEqual(['7001', '7002']);
+    });
+
+    it('fails when X returns errors and no lists', async () => {
+      mockFetch.mockResolvedValueOnce({
+        ok: true,
+        status: 200,
+        json: async () => ({ errors: [{ message: 'Rate limit exceeded' }] }),
+      });
+
+      const client = new TwitterClient({ cookies: validCookies });
+      const clientPrivate = client as unknown as TwitterClientPrivate;
+      clientPrivate.getCurrentUser = async () => ({
+        success: true,
+        user: { id: '12345', username: 'testuser', name: 'Test User' },
+      });
+      clientPrivate.getListMembershipsQueryIds = async () => ['test'];
+
+      const result = await client.getListMemberships(100);
+
+      expect(result.success).toBe(false);
+      expect(result.error).toContain('Rate limit exceeded');
+    });
+
     it('retries on 404 error after refreshing query IDs', async () => {
       mockFetch
         .mockResolvedValueOnce({
