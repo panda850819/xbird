@@ -76,7 +76,7 @@ client.getLikes(count, { includeRaw?: boolean })
 client.getOwnedLists(count)
 client.getListMemberships(count)
 client.getListTimeline(listId, count, { includeRaw?: boolean })
-client.getCurrentUser()
+client.getCurrentUser({ fresh?: boolean }) // cached for 24 h per auth token unless fresh
 client.getFollowing(userId, count, cursor)
 client.getFollowers(screenName, count, cursor) // cursor: nextCursor of the previous page
 client.getUserTweets(userId, count, { includeRaw?: boolean })
@@ -144,6 +144,8 @@ if (!liked.success) {
   throw new Error(liked.error);
 }
 ```
+
+There is no retweet method: X silently discards retweets sent without the web client's signed transaction header.
 
 These calls mutate external state. Agents should only invoke them after explicit user intent.
 
