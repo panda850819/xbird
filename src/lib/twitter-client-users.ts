@@ -1,4 +1,10 @@
-import type { AbstractConstructor, Mixin, TwitterClientBase } from './twitter-client-base.js';
+import { type RuntimeQueryIdSnapshot, runtimeQueryIds } from './runtime-query-ids.js';
+import {
+  type AbstractConstructor,
+  type Mixin,
+  QUERY_ID_REFRESH_INTERVAL_MS,
+  type TwitterClientBase,
+} from './twitter-client-base.js';
 import {
   RELAY_QUERY_IDS,
   REQUIRED_RELAY_PROVIDER_VARIABLES,
@@ -20,6 +26,14 @@ import {
 import { readCachedViewer, writeCachedViewer } from './viewer-cache.js';
 
 type RelayTimeline = { id?: string; timeline?: { instructions?: RelayTimelineInstruction[] } };
+type RelayOperationName = keyof typeof RELAY_QUERY_IDS;
+
+function relayQuery(snapshot: RuntimeQueryIdSnapshot | undefined, operation: RelayOperationName) {
+  return {
+    queryId: snapshot?.ids[operation] ?? RELAY_QUERY_IDS[operation],
+    providers: snapshot?.providers?.[operation] ?? REQUIRED_RELAY_PROVIDER_VARIABLES,
+  };
+}
 
 export interface TwitterClientUserMethods {
   getCurrentUser(options?: CurrentUserOptions): Promise<CurrentUserResult>;
@@ -210,64 +224,85 @@ export function withUsers<TBase extends AbstractConstructor<TwitterClientBase>>(
      * Get users that follow a user. `cursor` is the opaque `nextCursor` of a previous page.
      */
     async getFollowers(screenName: string, count = 20, cursor?: string): Promise<FollowingResult> {
-      let request: { queryId: string; operation: string; variables: Record<string, unknown> };
+      let operation: RelayOperationName;
+      let variables: Record<string, unknown>;
       if (cursor) {
         const separator = cursor.indexOf(':');
         if (separator <= 0) {
           return { success: false, error: 'Invalid followers cursor. Pass the nextCursor from a previous page.' };
         }
-        request = {
-          queryId: RELAY_QUERY_IDS.genericTimelineQuery,
-          operation: 'genericTimelineQuery',
-          variables: { timelineId: cursor.slice(0, separator), count, cursor: cursor.slice(separator + 1) },
-        };
+        operation = 'genericTimelineQuery';
+        variables = { timelineId: cursor.slice(0, separator), count, cursor: cursor.slice(separator + 1) };
       } else {
-        request = {
-          queryId: RELAY_QUERY_IDS.followersQuery,
-          operation: 'followersQuery',
-          variables: { screenName, count },
-        };
+        operation = 'followersQuery';
+        variables = { screenName, count };
       }
 
-      const params = new URLSearchParams({
-        variables: JSON.stringify({ ...request.variables, ...REQUIRED_RELAY_PROVIDER_VARIABLES }),
-      });
+      const fetchPage = async ({
+        queryId,
+        providers,
+      }: ReturnType<typeof relayQuery>): Promise<FollowingResult & { staleQuery?: boolean }> => {
+        const params = new URLSearchParams({
+          variables: JSON.stringify({ ...variables, ...Object.fromEntries(providers.map((name) => [name, false])) }),
+        });
 
-      try {
-        const response = await this.fetchWithTimeout(
-          `${TWITTER_API_BASE}/${request.queryId}/${request.operation}?${params.toString()}`,
-          { method: 'GET', headers: this.getHeaders() },
-        );
+        try {
+          const response = await this.fetchWithTimeout(
+            `${TWITTER_API_BASE}/${queryId}/${operation}?${params.toString()}`,
+            { method: 'GET', headers: this.getHeaders() },
+          );
 
-        if (!response.ok) {
-          const text = await response.text();
-          return { success: false, error: this.formatHttpError(response, text) };
-        }
+          if (!response.ok) {
+            const text = await response.text();
+            return {
+              success: false,
+              error: this.formatHttpError(response, text),
+              staleQuery: response.status === 404 || response.status === 422,
+            };
+          }
 
-        const data = (await response.json()) as {
-          data?: {
-            user_result_by_screen_name?: { result?: { followers_timeline?: RelayTimeline } };
-            timeline?: RelayTimeline;
+          const data = (await response.json()) as {
+            data?: {
+              user_result_by_screen_name?: { result?: { followers_timeline?: RelayTimeline } };
+              timeline?: RelayTimeline;
+            };
+            errors?: Array<{ message: string }>;
           };
-          errors?: Array<{ message: string }>;
-        };
 
-        if (data.errors && data.errors.length > 0) {
-          return { success: false, error: data.errors.map((e) => e.message).join(', ') };
+          if (data.errors && data.errors.length > 0) {
+            const error = data.errors.map((e) => e.message).join(', ');
+            return { success: false, error, staleQuery: error.includes('must be defined') };
+          }
+
+          const timeline = cursor
+            ? data.data?.timeline
+            : data.data?.user_result_by_screen_name?.result?.followers_timeline;
+          const { users, nextCursor } = parseRelayUserTimeline(timeline?.timeline?.instructions);
+          return {
+            success: true,
+            users,
+            nextCursor: nextCursor && timeline?.id ? `${timeline.id}:${nextCursor}` : undefined,
+          };
+        } catch (error) {
+          return { success: false, error: error instanceof Error ? error.message : String(error) };
         }
+      };
 
-        const timeline = cursor
-          ? data.data?.timeline
-          : data.data?.user_result_by_screen_name?.result?.followers_timeline;
-        const { users, nextCursor } = parseRelayUserTimeline(timeline?.timeline?.instructions);
-        return {
-          success: true,
-          users,
-          nextCursor: nextCursor && timeline?.id ? `${timeline.id}:${nextCursor}` : undefined,
-        };
-      } catch (error) {
-        return { success: false, error: error instanceof Error ? error.message : String(error) };
+      const cached = relayQuery((await runtimeQueryIds.getSnapshotInfo())?.snapshot, operation);
+      const { staleQuery, ...first } = await fetchPage(cached);
+      if (!staleQuery) {
+        return first;
       }
+
+      const refreshed = await runtimeQueryIds
+        .refresh(Object.keys(RELAY_QUERY_IDS), { maxAttemptAgeMs: QUERY_ID_REFRESH_INTERVAL_MS })
+        .catch(() => null);
+      const discovered = relayQuery(refreshed?.snapshot, operation);
+      if (discovered.queryId === cached.queryId && discovered.providers.join() === cached.providers.join()) {
+        return first;
+      }
+      const { staleQuery: _, ...retried } = await fetchPage(discovered);
+      return retried;
     }
   }
 

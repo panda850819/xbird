@@ -56,14 +56,14 @@ export const RELAY_QUERY_IDS = {
   genericTimelineQuery: 'RxN79tmBzl_syiit0utIBw',
 } as const;
 
-export const REQUIRED_RELAY_PROVIDER_VARIABLES = {
-  __relay_internal__pv__xclientsfeaturesappviewerisloggedinrelayprovider: false,
-  __relay_internal__pv__xclientsfeaturestranslationgroktranslatedpostenabledrelayprovider: false,
-  __relay_internal__pv__replydownvoteenabledrelayprovider: false,
-  __relay_internal__pv__xclientsfeaturestweetcomponentsgrokanalyzepostrelayprovider: false,
-  __relay_internal__pv__liveeventpostcontextenabledrelayprovider: false,
-  __relay_internal__pv__xclientsfeaturestweetsportspostcontextenabledrelayprovider: false,
-  __relay_internal__pv__xclientsfeaturestranslationnoteautotranslationenabledrelayprovider: false,
-  __relay_internal__pv__xclientsfeaturestweetcomponentspostctapostctafetchenabledrelayprovider: false,
-  __relay_internal__pv__timelineuserbioautotranslationrelayprovider: false,
-} as const;
+export const REQUIRED_RELAY_PROVIDER_VARIABLES = [
+  '__relay_internal__pv__xclientsfeaturesappviewerisloggedinrelayprovider',
+  '__relay_internal__pv__xclientsfeaturestranslationgroktranslatedpostenabledrelayprovider',
+  '__relay_internal__pv__replydownvoteenabledrelayprovider',
+  '__relay_internal__pv__xclientsfeaturestweetcomponentsgrokanalyzepostrelayprovider',
+  '__relay_internal__pv__liveeventpostcontextenabledrelayprovider',
+  '__relay_internal__pv__xclientsfeaturestweetsportspostcontextenabledrelayprovider',
+  '__relay_internal__pv__xclientsfeaturestranslationnoteautotranslationenabledrelayprovider',
+  '__relay_internal__pv__xclientsfeaturestweetcomponentspostctapostctafetchenabledrelayprovider',
+  '__relay_internal__pv__timelineuserbioautotranslationrelayprovider',
+];

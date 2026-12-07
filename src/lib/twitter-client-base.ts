@@ -9,7 +9,7 @@ import {
 import type { CurrentUserOptions, CurrentUserResult, TwitterClientOptions } from './twitter-client-types.js';
 import { normalizeQuoteDepth } from './twitter-client-utils.js';
 
-const QUERY_ID_REFRESH_INTERVAL_MS = 60 * 60 * 1000;
+export const QUERY_ID_REFRESH_INTERVAL_MS = 60 * 60 * 1000;
 
 // biome-ignore lint/suspicious/noExplicitAny: TS mixin base constructor requirement.
 export type AbstractConstructor<T = object> = abstract new (...args: any[]) => T;

@@ -6,6 +6,7 @@ import {
   refreshFeatureOverridesCache,
 } from '../lib/runtime-features.js';
 import { runtimeQueryIds } from '../lib/runtime-query-ids.js';
+import { RELAY_QUERY_IDS } from '../lib/twitter-client-constants.js';
 
 function countFeatureOverrides(overrides: FeatureOverrides): number {
   let count = 0;
@@ -25,7 +26,7 @@ export function registerQueryIdsCommand(program: Command, ctx: CliContext): void
     .command('query-ids')
     .description('Show or refresh cached Twitter GraphQL query IDs')
     .option('--json', 'Output as JSON')
-    .option('--fresh', 'Force refresh (downloads X client bundles)', false)
+    .option('--fresh', 'Force refresh (downloads X client bundles, ~15 s)', false)
     .action(async (cmdOpts: { json?: boolean; fresh?: boolean }) => {
       const operations = [
         'CreateTweet',
@@ -37,6 +38,7 @@ export function registerQueryIdsCommand(program: Command, ctx: CliContext): void
         'Bookmarks',
         'Following',
         'Likes',
+        ...Object.keys(RELAY_QUERY_IDS),
       ];
 
       if (cmdOpts.fresh) {
@@ -72,6 +74,7 @@ export function registerQueryIdsCommand(program: Command, ctx: CliContext): void
           isFresh: info.isFresh,
           ageMs: info.ageMs,
           ids: info.snapshot.ids,
+          providers: info.snapshot.providers,
           discovery: info.snapshot.discovery,
           featuresPath: featureSnapshot.cachePath,
           features: featureSnapshot.overrides,
@@ -84,6 +87,10 @@ export function registerQueryIdsCommand(program: Command, ctx: CliContext): void
       console.log(`fetched_at: ${info.snapshot.fetchedAt}`);
       console.log(`fresh: ${info.isFresh ? 'yes' : 'no'}`);
       console.log(`ops: ${Object.keys(info.snapshot.ids).length}`);
+      for (const [name, id] of Object.entries(info.snapshot.ids)) {
+        const providers = info.snapshot.providers?.[name];
+        console.log(`  ${name}: ${id}${providers ? ` (providers: ${providers.length})` : ''}`);
+      }
       console.log(`features_path: ${featureSnapshot.cachePath}`);
       console.log(`features: ${countFeatureOverrides(featureSnapshot.overrides)}`);
     });
