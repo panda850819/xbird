@@ -33,4 +33,4 @@ Test Files  59 passed | 2 skipped (61)
 ```
 
 ## When ／ 時間或 commit
-Live run at commit a659e7ed (branch fix/28-worktree-version-sha, base main 7e5f7167)
+Live run on base main 7e5f7167 with the uncommitted fix, later committed as a659e7ed (branch fix/28-worktree-version-sha)
