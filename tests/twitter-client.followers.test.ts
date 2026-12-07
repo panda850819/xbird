@@ -216,7 +216,7 @@ describe('TwitterClient getFollowers', () => {
   it('re-discovers a stale Relay query id from the x-web bundles and retries once', async () => {
     await writeQueryIdCache({
       fetchedAt: new Date(0).toISOString(),
-      ids: { followersQuery: 'STALE', CreateTweet: 'KEEP' },
+      ids: { followersQuery: 'STALE', Likes: 'KEEP' },
       providers: { followersQuery: ['__relay_internal__pv__old'] },
     });
     const opChunk = [
@@ -263,7 +263,7 @@ describe('TwitterClient getFollowers', () => {
     });
 
     const cache = JSON.parse(await readFile(runtimeQueryIds.cachePath, 'utf8'));
-    expect(cache.ids).toEqual({ CreateTweet: 'KEEP', followersQuery: 'FRESH', genericTimelineQuery: 'NEXT' });
+    expect(cache.ids).toEqual({ Likes: 'KEEP', followersQuery: 'FRESH', genericTimelineQuery: 'NEXT' });
     expect(cache.providers.genericTimelineQuery).toEqual([]);
   });
 });

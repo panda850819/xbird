@@ -43,61 +43,6 @@ describe('TwitterClient API coverage', () => {
     vi.restoreAllMocks();
   });
 
-  describe('createTweet fallback paths', () => {
-    it('returns an error when retry response is not ok', async () => {
-      const mockFetch = vi
-        .fn()
-        .mockResolvedValueOnce(makeResponse({ ok: false, status: 404, text: async () => 'nope' }))
-        .mockResolvedValueOnce(makeResponse({ ok: false, status: 404, text: async () => 'nope' }))
-        .mockResolvedValueOnce(makeResponse({ ok: false, status: 500, text: async () => 'boom' }));
-      global.fetch = mockFetch as unknown as typeof fetch;
-
-      const client = new TwitterClient({ cookies: validCookies });
-      const result = await client.tweet('hi');
-
-      expect(result.success).toBe(false);
-      expect(result.error).toContain('HTTP 500');
-    });
-
-    it('returns API errors when retry response contains errors', async () => {
-      const mockFetch = vi
-        .fn()
-        .mockResolvedValueOnce(makeResponse({ ok: false, status: 404, text: async () => 'nope' }))
-        .mockResolvedValueOnce(makeResponse({ ok: false, status: 404, text: async () => 'nope' }))
-        .mockResolvedValueOnce(
-          makeResponse({
-            json: async () => ({ errors: [{ message: 'rate limited', code: 1 }] }),
-          }),
-        );
-      global.fetch = mockFetch as unknown as typeof fetch;
-
-      const client = new TwitterClient({ cookies: validCookies });
-      const result = await client.tweet('hi');
-
-      expect(result.success).toBe(false);
-      expect(result.error).toContain('rate limited');
-    });
-
-    it('returns an error when retry response has no tweet id', async () => {
-      const mockFetch = vi
-        .fn()
-        .mockResolvedValueOnce(makeResponse({ ok: false, status: 404, text: async () => 'nope' }))
-        .mockResolvedValueOnce(makeResponse({ ok: false, status: 404, text: async () => 'nope' }))
-        .mockResolvedValueOnce(
-          makeResponse({
-            json: async () => ({ data: { create_tweet: { tweet_results: { result: {} } } } }),
-          }),
-        );
-      global.fetch = mockFetch as unknown as typeof fetch;
-
-      const client = new TwitterClient({ cookies: validCookies });
-      const result = await client.tweet('hi');
-
-      expect(result.success).toBe(false);
-      expect(result.error).toContain('no ID');
-    });
-  });
-
   describe('search error paths', () => {
     it('returns an error for non-ok responses', async () => {
       const mockFetch = vi

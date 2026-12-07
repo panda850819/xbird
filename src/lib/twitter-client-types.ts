@@ -363,12 +363,7 @@ export interface CreateTweetResponse {
   data?: {
     create_tweet?: {
       tweet_results?: {
-        result?: {
-          rest_id?: string;
-          legacy?: {
-            full_text?: string;
-          };
-        };
+        rest_id?: string;
       };
     };
   };

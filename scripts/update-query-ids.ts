@@ -8,7 +8,6 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 
 const TARGET_OPERATIONS = [
-  'CreateTweet',
   'CreateRetweet',
   'FavoriteTweet',
   'DeleteBookmark',

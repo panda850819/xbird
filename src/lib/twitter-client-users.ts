@@ -1,13 +1,5 @@
-import { type RuntimeQueryIdSnapshot, runtimeQueryIds } from './runtime-query-ids.js';
+import type { AbstractConstructor, Mixin, RelayOperationName, TwitterClientBase } from './twitter-client-base.js';
 import {
-  type AbstractConstructor,
-  type Mixin,
-  QUERY_ID_REFRESH_INTERVAL_MS,
-  type TwitterClientBase,
-} from './twitter-client-base.js';
-import {
-  RELAY_QUERY_IDS,
-  REQUIRED_RELAY_PROVIDER_VARIABLES,
   SETTINGS_NAME_REGEX,
   SETTINGS_SCREEN_NAME_REGEX,
   SETTINGS_USER_ID_REGEX,
@@ -26,14 +18,6 @@ import {
 import { readCachedViewer, writeCachedViewer } from './viewer-cache.js';
 
 type RelayTimeline = { id?: string; timeline?: { instructions?: RelayTimelineInstruction[] } };
-type RelayOperationName = keyof typeof RELAY_QUERY_IDS;
-
-function relayQuery(snapshot: RuntimeQueryIdSnapshot | undefined, operation: RelayOperationName) {
-  return {
-    queryId: snapshot?.ids[operation] ?? RELAY_QUERY_IDS[operation],
-    providers: snapshot?.providers?.[operation] ?? REQUIRED_RELAY_PROVIDER_VARIABLES,
-  };
-}
 
 export interface TwitterClientUserMethods {
   getCurrentUser(options?: CurrentUserOptions): Promise<CurrentUserResult>;
@@ -238,10 +222,7 @@ export function withUsers<TBase extends AbstractConstructor<TwitterClientBase>>(
         variables = { screenName, count };
       }
 
-      const fetchPage = async ({
-        queryId,
-        providers,
-      }: ReturnType<typeof relayQuery>): Promise<FollowingResult & { staleQuery?: boolean }> => {
+      return this.withRelayQuery<FollowingResult>(operation, async ({ queryId, providers }) => {
         const params = new URLSearchParams({
           variables: JSON.stringify({ ...variables, ...Object.fromEntries(providers.map((name) => [name, false])) }),
         });
@@ -286,23 +267,7 @@ export function withUsers<TBase extends AbstractConstructor<TwitterClientBase>>(
         } catch (error) {
           return { success: false, error: error instanceof Error ? error.message : String(error) };
         }
-      };
-
-      const cached = relayQuery((await runtimeQueryIds.getSnapshotInfo())?.snapshot, operation);
-      const { staleQuery, ...first } = await fetchPage(cached);
-      if (!staleQuery) {
-        return first;
-      }
-
-      const refreshed = await runtimeQueryIds
-        .refresh(Object.keys(RELAY_QUERY_IDS), { maxAttemptAgeMs: QUERY_ID_REFRESH_INTERVAL_MS })
-        .catch(() => null);
-      const discovered = relayQuery(refreshed?.snapshot, operation);
-      if (discovered.queryId === cached.queryId && discovered.providers.join() === cached.providers.join()) {
-        return first;
-      }
-      const { staleQuery: _, ...retried } = await fetchPage(discovered);
-      return retried;
+      });
     }
   }
 
