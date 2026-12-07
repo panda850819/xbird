@@ -189,12 +189,10 @@ export function withLists<TBase extends AbstractConstructor<TwitterClientBase>>(
               errors?: Array<{ message: string }>;
             };
 
-            if (data.errors && data.errors.length > 0) {
+            const lists = parseListsFromInstructions(data.data?.user?.result?.timeline?.timeline?.instructions);
+            if (lists.length === 0 && data.errors && data.errors.length > 0) {
               return { success: false as const, error: data.errors.map((e) => e.message).join(', '), had404 };
             }
-
-            const instructions = data.data?.user?.result?.timeline?.timeline?.instructions;
-            const lists = parseListsFromInstructions(instructions);
 
             return { success: true as const, lists, had404 };
           } catch (error) {
@@ -293,12 +291,10 @@ export function withLists<TBase extends AbstractConstructor<TwitterClientBase>>(
               errors?: Array<{ message: string }>;
             };
 
-            if (data.errors && data.errors.length > 0) {
+            const lists = parseListsFromInstructions(data.data?.user?.result?.timeline?.timeline?.instructions);
+            if (lists.length === 0 && data.errors && data.errors.length > 0) {
               return { success: false as const, error: data.errors.map((e) => e.message).join(', '), had404 };
             }
-
-            const instructions = data.data?.user?.result?.timeline?.timeline?.instructions;
-            const lists = parseListsFromInstructions(instructions);
 
             return { success: true as const, lists, had404 };
           } catch (error) {
