@@ -34,4 +34,4 @@ Notes:
 - Long-form article coverage: set `XBIRD_LIVE_LONGFORM_TWEET_ID` to a known article tweet ID (example: `2007184284944322584` from @X; refresh by finding a tweet with `article` via `xbird user-tweets X -n 20 --json`).
 - Optional: set `XBIRD_LIVE_BOOKMARK_FOLDER_ID` to exercise `bookmarks --folder-id`.
 - `xbird query-ids --fresh` live coverage: set `XBIRD_LIVE_QUERY_IDS_FRESH=1`.
-- The live suite may hit internal X endpoints (v1.1 REST) as fallback; it still uses cookie auth (no developer API key).
+- The live suite uses cookie auth only (no developer API key). Reads no longer fall back to v1.1 REST; only media upload uses a v1.1 endpoint.

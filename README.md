@@ -16,6 +16,8 @@
 
 `xbird` uses X's **undocumented** web GraphQL API and browser-cookie authentication. X can change endpoints, query IDs, rate limits, or anti-automation behavior at any time. Expect occasional breakage.
 
+Retweeting is not supported: X silently discards retweets that lack the web client's signed `x-client-transaction-id` header.
+
 ## Requirements
 
 - [Bun](https://bun.sh/) 1.2 or newer
@@ -73,13 +75,16 @@ xbird lists
 xbird --dry-run --expect-user @example tweet "hello from xbird"
 xbird --expect-user @example tweet "hello from xbird"
 xbird reply 1234567890123456789 "hello"
+xbird tweet "photo" --media image.png --alt "Description"
 
 # Like or unlike one or more tweets
 xbird --expect-user @example like 1234567890123456789 https://x.com/user/status/9876543210987654321
 xbird unlike 1234567890123456789
-xbird tweet "photo" --media image.png --alt "Description"
 
-# Refresh rotating GraphQL query IDs after a query-ID failure
+# Followers take a handle, not a numeric user ID
+xbird followers --user @example -n 20
+
+# Refresh rotating GraphQL query IDs after a query-ID failure (crawls X's web bundles, ~20 s)
 xbird query-ids --fresh
 ```
 
@@ -179,6 +184,7 @@ Environment variables include:
 - `XBIRD_DISABLE_LIVE_WRITES=1` to block `tweet`, `reply`, `unbookmark`, `like`, `unlike`, and media uploads while still allowing `--dry-run`
 - `XBIRD_QUERY_IDS_CACHE`
 - `XBIRD_FEATURES_CACHE`
+- `XBIRD_VIEWER_CACHE` to move the cached `whoami` identity (default `~/.config/xbird/viewer-cache.json`, 24 h TTL, keyed by a hash of the auth token)
 
 ## Library
 
