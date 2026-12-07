@@ -8,6 +8,10 @@ export const TWITTER_MEDIA_METADATA_URL = 'https://x.com/i/api/1.1/media/metadat
 export const TWITTER_STATUS_UPDATE_URL = 'https://x.com/i/api/1.1/statuses/update.json';
 export const SETTINGS_SCREEN_NAME_REGEX = /"screen_name":"([^"]+)"/;
 export const SETTINGS_USER_ID_REGEX = /"user_id"\s*:\s*"(\d+)"/;
+// The settings page embeds the logged-in viewer as plain JSON fields; prefer these over the
+// generic screen_name/user_id matches, which can belong to other users on the page.
+export const SETTINGS_VIEWER_ID_REGEX = /"viewerId"\s*:\s*"(\d+)"/;
+export const SETTINGS_VIEWER_SCREEN_NAME_REGEX = /"viewerScreenName"\s*:\s*"([^"]+)"/;
 export const SETTINGS_NAME_REGEX = /"name":"([^"\\]*(?:\\.[^"\\]*)*)"/;
 
 // Query IDs rotate frequently; the values in query-ids.json are refreshed by

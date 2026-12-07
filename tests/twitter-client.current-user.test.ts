@@ -86,6 +86,32 @@ describe('TwitterClient getCurrentUser', () => {
     expect(mockFetch).toHaveBeenCalledTimes(5);
   });
 
+  it('prefers viewerId/viewerScreenName from the settings page over other users', async () => {
+    const notFound = { ok: false, status: 404, text: async () => 'not found' };
+    mockFetch
+      .mockResolvedValueOnce(notFound)
+      .mockResolvedValueOnce(notFound)
+      .mockResolvedValueOnce(notFound)
+      .mockResolvedValueOnce(notFound)
+      .mockResolvedValueOnce({
+        ok: true,
+        status: 200,
+        text: async () =>
+          '<a href="/i/connect_people?user_id=111">x</a>' +
+          String.raw`value:"{\"core\":{\"name\":\"Other\",\"screen_name\":\"someone_else\"}}` +
+          String.raw`{\"core\":{\"created_at_ms\":1,\"name\":\"Me Myself\",\"screen_name\":\"me_handle\"}}"` +
+          '"viewerFollowingCount":3,"viewerId":"424242","viewerScreenName":"me_handle"',
+      });
+
+    const client = new TwitterClient({ cookies: validCookies });
+    const result = await client.getCurrentUser();
+
+    expect(result).toEqual({
+      success: true,
+      user: { id: '424242', username: 'me_handle', name: 'Me Myself' },
+    });
+  });
+
   it('does not combine an unlinked HTML username with the twid user ID', async () => {
     mockFetch
       .mockResolvedValueOnce({ ok: false, status: 404, text: async () => 'not found' })
