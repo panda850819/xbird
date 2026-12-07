@@ -6,7 +6,7 @@ import {
   TARGET_QUERY_ID_OPERATIONS,
   TWITTER_API_BASE,
 } from './twitter-client-constants.js';
-import type { CurrentUserResult, TwitterClientOptions } from './twitter-client-types.js';
+import type { CurrentUserOptions, CurrentUserResult, TwitterClientOptions } from './twitter-client-types.js';
 import { normalizeQuoteDepth } from './twitter-client-utils.js';
 
 const QUERY_ID_REFRESH_INTERVAL_MS = 60 * 60 * 1000;
@@ -73,7 +73,7 @@ export abstract class TwitterClientBase {
     this.clientDeviceId = randomUUID();
   }
 
-  protected abstract getCurrentUser(): Promise<CurrentUserResult>;
+  protected abstract getCurrentUser(options?: CurrentUserOptions): Promise<CurrentUserResult>;
 
   protected async sleep(ms: number): Promise<void> {
     await new Promise((resolve) => setTimeout(resolve, ms));
