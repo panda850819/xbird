@@ -3,6 +3,8 @@ import {
   SETTINGS_NAME_REGEX,
   SETTINGS_SCREEN_NAME_REGEX,
   SETTINGS_USER_ID_REGEX,
+  SETTINGS_VIEWER_ID_REGEX,
+  SETTINGS_VIEWER_SCREEN_NAME_REGEX,
   TWITTER_API_BASE,
 } from './twitter-client-constants.js';
 import { buildFollowersFeatures, buildFollowingFeatures } from './twitter-client-features.js';
@@ -252,13 +254,15 @@ export function withUsers<TBase extends AbstractConstructor<TwitterClientBase>>(
           }
 
           const html = await response.text();
-          const usernameMatch = SETTINGS_SCREEN_NAME_REGEX.exec(html);
-          const idMatch = SETTINGS_USER_ID_REGEX.exec(html);
-          const nameMatch = SETTINGS_NAME_REGEX.exec(html);
+          const viewerId = SETTINGS_VIEWER_ID_REGEX.exec(html)?.[1];
+          const viewerScreenName = SETTINGS_VIEWER_SCREEN_NAME_REGEX.exec(html)?.[1];
+          const hasViewer = Boolean(viewerId && viewerScreenName);
 
-          const username = usernameMatch?.[1];
-          const userId = idMatch?.[1];
-          const name = nameMatch?.[1]?.replace(/\\"/g, '"');
+          const username = hasViewer ? viewerScreenName : SETTINGS_SCREEN_NAME_REGEX.exec(html)?.[1];
+          const userId = hasViewer ? viewerId : SETTINGS_USER_ID_REGEX.exec(html)?.[1];
+          const name = hasViewer
+            ? viewerDisplayName(html, viewerScreenName as string)
+            : SETTINGS_NAME_REGEX.exec(html)?.[1]?.replace(/\\"/g, '"');
 
           if (username && userId) {
             return {
@@ -492,4 +496,17 @@ export function withUsers<TBase extends AbstractConstructor<TwitterClientBase>>(
   }
 
   return TwitterClientUsers;
+}
+
+const SCREEN_NAME_REGEX = /^\w+$/;
+
+/** Display name from the viewer's escaped user JSON: \"name\":\"…\",\"screen_name\":\"<handle>\" */
+function viewerDisplayName(html: string, screenName: string): string | undefined {
+  if (!SCREEN_NAME_REGEX.test(screenName)) {
+    return undefined;
+  }
+  const match = new RegExp(`\\\\"name\\\\":\\\\"([^"\\\\]*)\\\\",\\\\"screen_name\\\\":\\\\"${screenName}\\\\"`).exec(
+    html,
+  );
+  return match?.[1] || undefined;
 }
