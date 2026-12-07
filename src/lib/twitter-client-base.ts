@@ -10,8 +10,6 @@ import type { CurrentUserResult, TwitterClientOptions } from './twitter-client-t
 import { normalizeQuoteDepth } from './twitter-client-utils.js';
 
 // biome-ignore lint/suspicious/noExplicitAny: TS mixin base constructor requirement.
-export type Constructor<T = object> = new (...args: any[]) => T;
-// biome-ignore lint/suspicious/noExplicitAny: TS mixin base constructor requirement.
 export type AbstractConstructor<T = object> = abstract new (...args: any[]) => T;
 export type Mixin<TBase extends AbstractConstructor<TwitterClientBase>, TAdded> = abstract new (
   ...args: ConstructorParameters<TBase>
