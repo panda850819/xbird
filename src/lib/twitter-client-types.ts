@@ -221,7 +221,7 @@ export type TweetResult =
       error: string;
     };
 
-export type BookmarkMutationResult =
+export type MutationResult =
   | {
       success: true;
     }

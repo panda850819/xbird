@@ -73,6 +73,10 @@ xbird lists
 xbird --dry-run --expect-user @example tweet "hello from xbird"
 xbird --expect-user @example tweet "hello from xbird"
 xbird reply 1234567890123456789 "hello"
+
+# Like or unlike one or more tweets
+xbird --expect-user @example like 1234567890123456789 https://x.com/user/status/9876543210987654321
+xbird unlike 1234567890123456789
 xbird tweet "photo" --media image.png --alt "Description"
 
 # Refresh rotating GraphQL query IDs after a query-ID failure
@@ -172,7 +176,7 @@ Environment variables include:
 - `XBIRD_TIMEOUT_MS`
 - `XBIRD_COOKIE_TIMEOUT_MS`
 - `XBIRD_QUOTE_DEPTH`
-- `XBIRD_DISABLE_LIVE_WRITES=1` to block `tweet`, `reply`, `unbookmark`, and media uploads while still allowing `--dry-run`
+- `XBIRD_DISABLE_LIVE_WRITES=1` to block `tweet`, `reply`, `unbookmark`, `like`, `unlike`, and media uploads while still allowing `--dry-run`
 - `XBIRD_QUERY_IDS_CACHE`
 - `XBIRD_FEATURES_CACHE`
 

@@ -119,7 +119,7 @@ Persist `nextCursor` only when implementing resumable jobs. Stop on repeated cur
 
 ## Mutations
 
-Posting returns `TweetResult`; unbookmarking returns `BookmarkMutationResult`. Check `success` explicitly:
+Posting returns `TweetResult`; unbookmarking, liking, and unliking return `MutationResult`. Check `success` explicitly:
 
 ```ts
 const posted = await client.tweet('hello from xbird');
@@ -136,6 +136,12 @@ if (!replied.success) {
 const removed = await client.unbookmark(tweetId);
 if (!removed.success) {
   throw new Error(removed.error);
+}
+
+// Liking a tweet that is already liked also returns success.
+const liked = await client.like(tweetId);
+if (!liked.success) {
+  throw new Error(liked.error);
 }
 ```
 
