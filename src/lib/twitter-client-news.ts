@@ -187,7 +187,7 @@ export function withNews<TBase extends AbstractConstructor<TwitterClientBase>>(
         await fs.writeFile(debugPath, JSON.stringify(data, null, 2)).catch(() => {});
       }
 
-      if (data.errors && data.errors.length > 0) {
+      if (!data.data?.timeline?.timeline && data.errors && data.errors.length > 0) {
         throw new Error(data.errors.map((e) => e.message).join('; '));
       }
 

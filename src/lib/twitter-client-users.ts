@@ -167,11 +167,11 @@ export function withUsers<TBase extends AbstractConstructor<TwitterClientBase>>(
               errors?: Array<{ message: string }>;
             };
 
-            if (data.errors && data.errors.length > 0) {
+            const instructions = data.data?.user?.result?.timeline?.timeline?.instructions;
+            if (!instructions && data.errors && data.errors.length > 0) {
               return { success: false as const, error: data.errors.map((e) => e.message).join(', '), had404 };
             }
 
-            const instructions = data.data?.user?.result?.timeline?.timeline?.instructions;
             const users = parseUsersFromInstructions(instructions);
             const nextCursor = extractCursorFromInstructions(
               instructions as Array<{ entries?: Array<{ content?: unknown }> }> | undefined,
@@ -250,14 +250,13 @@ export function withUsers<TBase extends AbstractConstructor<TwitterClientBase>>(
             errors?: Array<{ message: string }>;
           };
 
-          if (data.errors && data.errors.length > 0) {
-            const error = data.errors.map((e) => e.message).join(', ');
-            return { success: false, error, staleQuery: error.includes('must be defined') };
-          }
-
           const timeline = cursor
             ? data.data?.timeline
             : data.data?.user_result_by_screen_name?.result?.followers_timeline;
+          if (!timeline?.timeline?.instructions && data.errors && data.errors.length > 0) {
+            const error = data.errors.map((e) => e.message).join(', ');
+            return { success: false, error, staleQuery: error.includes('must be defined') };
+          }
           const { users, nextCursor } = parseRelayUserTimeline(timeline?.timeline?.instructions);
           return {
             success: true,

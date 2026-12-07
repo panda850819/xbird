@@ -118,7 +118,8 @@ export function withHome<TBase extends AbstractConstructor<TwitterClientBase>>(
               errors?: Array<{ message: string }>;
             };
 
-            if (data.errors && data.errors.length > 0) {
+            const instructions = data.data?.home?.home_timeline_urt?.instructions;
+            if (!instructions && data.errors && data.errors.length > 0) {
               const errorMessage = data.errors.map((e) => e.message).join(', ');
               return {
                 success: false as const,
@@ -127,7 +128,6 @@ export function withHome<TBase extends AbstractConstructor<TwitterClientBase>>(
               };
             }
 
-            const instructions = data.data?.home?.home_timeline_urt?.instructions;
             const pageTweets = parseTweetsFromInstructions(instructions, { quoteDepth: this.quoteDepth, includeRaw });
             const nextCursor = extractCursorFromInstructions(instructions);
 
