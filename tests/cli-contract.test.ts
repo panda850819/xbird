@@ -101,6 +101,35 @@ describe('CLI contract', () => {
     expect(JSON.parse(output[0] ?? '')).toEqual({ ok: true, data: [], meta: { partial: false } });
   });
 
+  it('carries the read source into success and partial envelopes', () => {
+    const ctx = createCliContext(['--json'], {}, false);
+    const output: string[] = [];
+    const logSpy = vi.spyOn(console, 'log').mockImplementation((value?: unknown) => output.push(String(value)));
+    const exitSpy = vi.spyOn(process, 'exit').mockImplementation(((code?: number) => {
+      throw new Error(`exit ${code}`);
+    }) as never);
+    const tweets = [{ id: '1', text: 't', author: { username: 'a', name: 'A' } }];
+    try {
+      ctx.printTweetsResult({ tweets }, { json: true, usePagination: false, emptyMessage: '', meta: { source: 'x' } });
+      ctx.printTweetsResult(
+        { tweets, nextCursor: 'c2' },
+        { json: true, usePagination: true, emptyMessage: '', meta: { source: 'fxembed' } },
+      );
+      expect(() =>
+        ctx.failWithTweets('HTTP 500: page two', { tweets }, { usePagination: false, meta: { source: 'fxembed' } }),
+      ).toThrow('exit 5');
+
+      expect(output.map((line) => JSON.parse(line).meta)).toEqual([
+        { partial: false, source: 'x' },
+        { partial: false, source: 'fxembed', nextCursor: 'c2' },
+        { partial: true, source: 'fxembed' },
+      ]);
+    } finally {
+      logSpy.mockRestore();
+      exitSpy.mockRestore();
+    }
+  });
+
   it('returns JSON envelopes and dedicated exit codes from the installed command contract', () => {
     const dryRun = runCli(['--dry-run', 'tweet', 'hello']);
     expect(dryRun.status).toBe(0);

@@ -117,6 +117,12 @@ Errors use `{ "ok": false, "error": { "code", "message" }, "meta" }`. Partial pa
 | `5` | Partial result |
 | `6` | Rate limited |
 
+### Public read fallback (FxEmbed)
+
+`read`, `thread`, `replies`, and `user-tweets` fall back to the public [FxEmbed](https://github.com/FxEmbed/FxEmbed) API (`api.fxtwitter.com`, no login) when X answers `AUTHENTICATION_REQUIRED` (locked or logged-out account), `RATE_LIMITED`, or when no cookies are found. Any other X error, and every successful X read, never touches FxEmbed. Search, other timelines, and all write commands have no fallback.
+
+JSON output marks where the data came from in `meta.source` (`"x"` or `"fxembed"`); human output prints a `Source:` line on stderr. FxEmbed data leaves `conversationId`, `article`, and `_raw` unset, and a repost appears as the original post (FxEmbed does not return the repost's own id). If the fallback fails too, the error keeps the X error first, so the exit code still reports the X failure. Set `XBIRD_FXEMBED=0` to turn the fallback off.
+
 ## Authentication
 
 `xbird` uses your existing X web session. Credentials are resolved in this order:
@@ -181,6 +187,7 @@ Environment variables include:
 - `XBIRD_TIMEOUT_MS`
 - `XBIRD_COOKIE_TIMEOUT_MS`
 - `XBIRD_QUOTE_DEPTH`
+- `XBIRD_FXEMBED=0` to turn off the public FxEmbed read fallback
 - `XBIRD_DISABLE_LIVE_WRITES=1` to block `tweet`, `reply`, `unbookmark`, `like`, `unlike`, and media uploads while still allowing `--dry-run`
 - `XBIRD_QUERY_IDS_CACHE`
 - `XBIRD_FEATURES_CACHE`
