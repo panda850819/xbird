@@ -271,6 +271,8 @@ export interface TweetData {
     title: string;
     previewText?: string;
   };
+  // Set only on the profile's pinned post (user-tweets, first page)
+  isPinned?: true;
   // Raw GraphQL tweet result (only when includeRaw is enabled)
   _raw?: GraphqlTweetResult;
 }
