@@ -79,6 +79,11 @@ export type FxEmbedPagingOptions = {
   pageDelayMs?: number;
 };
 
+export type FxEmbedUserTweetsOptions = FxEmbedPagingOptions & {
+  /** Checked on every tweet read so far after each page; true stops paging and keeps the cursor. */
+  stopWhen?: (tweets: TweetData[]) => boolean;
+};
+
 const MEDIA_TYPES: Record<string, TweetMedia['type']> = {
   photo: 'photo',
   video: 'video',
@@ -230,7 +235,7 @@ export class FxEmbedClient {
   }
 
   /** Profile timeline without replies to others, matching X's UserTweets. */
-  async getUserTweets(handle: string, limit: number, options: FxEmbedPagingOptions = {}): Promise<SearchResult> {
+  async getUserTweets(handle: string, limit: number, options: FxEmbedUserTweetsOptions = {}): Promise<SearchResult> {
     const pageSize = 20;
     const maxPages = options.maxPages ?? Math.max(1, Math.ceil(limit / pageSize));
     const result = await paginateCursor<TweetData>({
@@ -239,6 +244,7 @@ export class FxEmbedClient {
       pageDelayMs: options.pageDelayMs,
       sleep: this.sleep,
       getKey: (tweet) => tweet.id,
+      stopWhen: options.stopWhen,
       fetchPage: async (cursor) => {
         const query = new URLSearchParams({ count: String(pageSize) });
         if (cursor) {

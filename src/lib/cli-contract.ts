@@ -1,3 +1,5 @@
+import type { DroppedCounts, UserTweetsCompleteness } from './user-tweets-window.js';
+
 export const CLI_EXIT_CODES = {
   success: 0,
   failure: 1,
@@ -27,6 +29,10 @@ export type CliResultMeta = {
   rateLimit?: {
     retryAfterSeconds?: number;
   };
+  /** user-tweets --since: the window start and whether every post in it was read. */
+  window?: UserTweetsCompleteness;
+  /** user-tweets filters: how many read tweets each filter removed. */
+  dropped?: DroppedCounts;
 };
 
 export type CliSuccessEnvelope<T> = {

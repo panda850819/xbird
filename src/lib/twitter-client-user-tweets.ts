@@ -40,6 +40,8 @@ export interface UserTweetsPaginationOptions extends UserTweetsFetchOptions {
   cursor?: string;
   /** Delay in milliseconds between page fetches (default: 1000) */
   pageDelayMs?: number;
+  /** Checked on every tweet read so far after each page; true stops paging and keeps the cursor. */
+  stopWhen?: (tweets: TweetData[]) => boolean;
 }
 
 export interface TwitterClientUserTweetsMethods {
@@ -271,7 +273,7 @@ export function withUserTweets<TBase extends AbstractConstructor<TwitterClientBa
           break;
         }
 
-        if (pagesFetched >= effectiveMaxPages) {
+        if (options.stopWhen?.(tweets) || pagesFetched >= effectiveMaxPages) {
           nextCursor = pageCursor;
           break;
         }
