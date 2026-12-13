@@ -81,6 +81,30 @@ describe('TwitterClient getUserTweets pinned post', () => {
     expect(result.tweets?.at(-1)?.id).toBe('2125000000000000001');
   });
 
+  it('returns only the pinned post at -n 1 and keeps the page cursor', async () => {
+    mockFetch.mockResolvedValueOnce(ok(loadFixture()));
+
+    const result = await new TwitterClient({ cookies: validCookies }).getUserTweets('1280854634938482688', 1);
+
+    expect(result.tweets?.map((t) => [t.id, t.isPinned])).toEqual([[PINNED_ID, true]]);
+    expect(result.nextCursor).toBe('DAABCgABG4Bottom');
+  });
+
+  it('returns the newest timeline post at -n 1 when there is no pin entry', async () => {
+    const response = loadFixture();
+    const instructions = instructionsOf(response);
+    instructions.splice(
+      instructions.findIndex((instruction: { type: string }) => instruction.type === 'TimelinePinEntry'),
+      1,
+    );
+    mockFetch.mockResolvedValueOnce(ok(response));
+
+    const result = await new TwitterClient({ cookies: validCookies }).getUserTweets('1280854634938482688', 1);
+
+    expect(result.tweets?.map((t) => [t.id, t.isPinned])).toEqual([['2125567797656977783', undefined]]);
+    expect(result.nextCursor).toBe('DAABCgABG4Bottom');
+  });
+
   it('ignores the pin entry when resuming from a cursor', async () => {
     mockFetch.mockResolvedValueOnce(ok(loadFixture()));
 

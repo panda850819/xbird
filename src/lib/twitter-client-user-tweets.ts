@@ -246,24 +246,24 @@ export function withUserTweets<TBase extends AbstractConstructor<TwitterClientBa
         }
         pagesFetched += 1;
 
+        const countBeforePage = tweets.length;
         const isFirstPage = pagesFetched === 1 && !options.cursor;
         if (isFirstPage && page.pinnedTweet && !seen.has(page.pinnedTweet.id)) {
           seen.add(page.pinnedTweet.id);
           tweets.push(page.pinnedTweet);
         }
 
-        let added = 0;
         for (const tweet of page.tweets) {
+          if (tweets.length >= limit) {
+            break;
+          }
           if (seen.has(tweet.id)) {
             continue;
           }
           seen.add(tweet.id);
           tweets.push(tweet);
-          added += 1;
-          if (tweets.length >= limit) {
-            break;
-          }
         }
+        const added = tweets.length - countBeforePage;
 
         const pageCursor = page.cursor;
         if (!pageCursor || pageCursor === cursor || page.tweets.length === 0 || added === 0) {
