@@ -14,6 +14,8 @@ export type CursorPaginationResult<T> =
       success: true;
       items: T[];
       nextCursor?: string;
+      /** Set only with `stopWhen`: the source returned the cursor it was given. */
+      stalled?: boolean;
     }
   | {
       success: false;
@@ -62,6 +64,9 @@ export async function paginateCursor<T>(opts: {
     }
 
     const pageCursor = page.cursor;
+    if (opts.stopWhen && pageCursor && pageCursor === cursor) {
+      return { success: true, items, nextCursor: pageCursor, stalled: true };
+    }
     if (!pageCursor || pageCursor === cursor) {
       return { success: true, items, nextCursor: undefined };
     }

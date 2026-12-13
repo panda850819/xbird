@@ -96,10 +96,11 @@ export function reachedSince(
 }
 
 /**
- * Why paging stopped. `reached-since` and `timeline-end` mean every post in
- * the window was read; `max-pages`, `count` and `error` mean older ones may be missing.
+ * Why paging stopped. `reached-since` and `timeline-end` (the source gave no
+ * further cursor) mean every post in the window was read; `max-pages`, `count`,
+ * `stalled` (the source repeated its cursor) and `error` mean older ones may be missing.
  */
-export type UserTweetsStopReason = 'reached-since' | 'timeline-end' | 'max-pages' | 'count' | 'error';
+export type UserTweetsStopReason = 'reached-since' | 'timeline-end' | 'max-pages' | 'count' | 'stalled' | 'error';
 
 export type UserTweetsCompleteness = {
   /** The window start, ISO 8601 UTC. */
@@ -111,6 +112,7 @@ export type UserTweetsCompleteness = {
 export function judgeCompleteness(opts: {
   tweets: TweetData[];
   nextCursor?: string;
+  stalled?: boolean;
   handle: string;
   sinceMs: number;
   fromTop: boolean;
@@ -123,5 +125,8 @@ export function judgeCompleteness(opts: {
   if (!opts.nextCursor) {
     return { since, complete: true, stopReason: 'timeline-end' };
   }
-  return { since, complete: false, stopReason: opts.tweets.length >= opts.countLimit ? 'count' : 'max-pages' };
+  if (opts.tweets.length >= opts.countLimit) {
+    return { since, complete: false, stopReason: 'count' };
+  }
+  return { since, complete: false, stopReason: opts.stalled ? 'stalled' : 'max-pages' };
 }

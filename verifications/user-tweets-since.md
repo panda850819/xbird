@@ -31,3 +31,14 @@ The X GraphQL path was not exercised live (locked account); it is covered by the
 
 ## When ／ 時間或 commit
 2026-12-13 10:05:26 UTC live runs on base main 838d966 with the uncommitted change
+
+## Round 2: empty or repeated pages ／ 空頁與全重複頁
+QA on 779f095 found the X path reported `complete: true, timeline-end` when a page mid-window came back empty or held only posts already read, though it carried a fresh cursor. With `--since` set, the X loop and `paginateCursor` now keep paging past such pages; only a missing cursor ends the read as `timeline-end`, and a repeated cursor stops as `stalled` (`complete: false`). Without `--since` the old stop stays.
+
+```
+# tests/user-tweets-since.test.ts on the old src: 5 failed (X 4, FxEmbed 1); on the new src: 44 passed
+# QA fixtures, compiled binary with the QA fetch stub preloaded
+A10 [x]:  ids=210,207,206 complete=true reached-since | served: x page 0 x page 1 x page 2
+A10b [x]: ids=210,207,206 complete=true reached-since | served: x page 0 x page 1 x page 2
+# no-flag output vs main 838d966 binary: cases=54 diffs=0
+```

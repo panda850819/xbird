@@ -324,6 +324,76 @@ describe.each(['x', 'fxembed'] as const)('user-tweets --since via %s', (source) 
     expect(out.meta?.window).toMatchObject({ complete: true, stopReason: 'timeline-end' });
   });
 
+  const WINDOW_FLAGS = ['--since', SINCE, '--exclude-replies', '--exclude-retweets'];
+  const HEAD: Post[] = [
+    { id: '210', at: '2026-12-12T08:00:00Z' },
+    { id: '207', at: '2026-12-10T12:00:00Z' },
+  ];
+
+  it.each([
+    ['an empty page', [] as Post[]],
+    ['a page of posts already read', HEAD.slice(0, 1)],
+  ])('keeps paging past %s that carries a fresh cursor', async (_label, middle) => {
+    const served = stubFetch({
+      pages: [
+        { posts: HEAD, cursor: 'P2' },
+        { posts: middle, cursor: 'P3' },
+        { posts: PAGE2, cursor: 'P4' },
+      ],
+    });
+
+    const out = await runUserTweets(WINDOW_FLAGS, source);
+
+    expect(served[source]).toBe(3);
+    expect(out.ids).toEqual(['210', '207', '206']);
+    expect(out.meta?.window).toMatchObject({ complete: true, stopReason: 'reached-since' });
+  });
+
+  it('marks the window incomplete when only empty pages remain before --max-pages', async () => {
+    stubFetch({
+      pages: [
+        { posts: HEAD, cursor: 'P2' },
+        { posts: [], cursor: 'P3' },
+        { posts: [], cursor: 'P4' },
+        { posts: PAGE2 },
+      ],
+    });
+
+    const out = await runUserTweets([...WINDOW_FLAGS, '--max-pages', '3'], source);
+
+    expect(out.ids).toEqual(['210', '207']);
+    expect(out.nextCursor).toBe('P4');
+    expect(out.meta?.window).toMatchObject({ complete: false, stopReason: 'max-pages' });
+  });
+
+  it('marks the window incomplete when the source repeats the cursor it was given', async () => {
+    const served = stubFetch({
+      pages: [
+        { posts: HEAD, cursor: 'P2' },
+        { posts: [], cursor: 'P2' },
+      ],
+    });
+
+    const out = await runUserTweets(WINDOW_FLAGS, source);
+
+    expect(served[source]).toBe(2);
+    expect(out.ids).toEqual(['210', '207']);
+    expect(out.nextCursor).toBe('P2');
+    expect(out.meta?.window).toMatchObject({ complete: false, stopReason: 'stalled' });
+  });
+
+  it('keeps the pre-existing empty-page stop when --since is not given', async () => {
+    const served = stubFetch({
+      pages: [{ posts: HEAD, cursor: 'P2' }, { posts: [], cursor: 'P3' }, { posts: PAGE2 }],
+    });
+
+    const out = await runUserTweets(['-n', '60'], source);
+
+    expect(served[source]).toBe(source === 'x' ? 2 : 3);
+    expect(out.nextCursor).toBeUndefined();
+    expect(out.meta).toEqual({ source });
+  });
+
   it('reports count when an explicit -n stops reading first', async () => {
     stubFetch(DEFAULT_TIMELINE);
 

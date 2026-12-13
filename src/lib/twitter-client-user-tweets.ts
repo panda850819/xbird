@@ -40,7 +40,11 @@ export interface UserTweetsPaginationOptions extends UserTweetsFetchOptions {
   cursor?: string;
   /** Delay in milliseconds between page fetches (default: 1000) */
   pageDelayMs?: number;
-  /** Checked on every tweet read so far after each page; true stops paging and keeps the cursor. */
+  /**
+   * Checked on every tweet read so far after each page; true stops paging and keeps the cursor.
+   * When set, a page with no new tweets but a fresh cursor keeps paging, and only a missing
+   * cursor leaves `nextCursor` unset.
+   */
   stopWhen?: (tweets: TweetData[]) => boolean;
 }
 
@@ -91,6 +95,7 @@ export function withUserTweets<TBase extends AbstractConstructor<TwitterClientBa
       let cursor: string | undefined = options.cursor;
       let nextCursor: string | undefined;
       let pagesFetched = 0;
+      let stalled = false;
       const hardMaxPages = 10;
       const computedMaxPages = Math.max(1, Math.ceil(limit / pageSize));
       const effectiveMaxPages = Math.min(hardMaxPages, maxPages ?? computedMaxPages);
@@ -268,12 +273,30 @@ export function withUserTweets<TBase extends AbstractConstructor<TwitterClientBa
         const added = tweets.length - countBeforePage;
 
         const pageCursor = page.cursor;
+        if (options.stopWhen) {
+          // A window read must not mistake a page with nothing new for the end of the timeline.
+          if (!pageCursor) {
+            nextCursor = undefined;
+            break;
+          }
+          nextCursor = pageCursor;
+          if (pageCursor === cursor) {
+            stalled = true;
+            break;
+          }
+          if (options.stopWhen(tweets) || pagesFetched >= effectiveMaxPages) {
+            break;
+          }
+          cursor = pageCursor;
+          continue;
+        }
+
         if (!pageCursor || pageCursor === cursor || page.tweets.length === 0 || added === 0) {
           nextCursor = undefined;
           break;
         }
 
-        if (options.stopWhen?.(tweets) || pagesFetched >= effectiveMaxPages) {
+        if (pagesFetched >= effectiveMaxPages) {
           nextCursor = pageCursor;
           break;
         }
@@ -282,7 +305,7 @@ export function withUserTweets<TBase extends AbstractConstructor<TwitterClientBa
         nextCursor = pageCursor;
       }
 
-      return { success: true, tweets, nextCursor };
+      return { success: true, tweets, nextCursor, ...(stalled ? { stalled } : {}) };
     }
   }
 

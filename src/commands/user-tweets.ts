@@ -184,6 +184,7 @@ export function registerUserTweetsCommand(program: Command, ctx: CliContext): vo
               ? judgeCompleteness({
                   tweets: result.tweets,
                   nextCursor: result.nextCursor,
+                  stalled: result.stalled,
                   handle: profileHandle,
                   sinceMs,
                   fromTop,

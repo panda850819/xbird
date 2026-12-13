@@ -258,7 +258,12 @@ export class FxEmbedClient {
       },
     });
     if (result.success) {
-      return { success: true, tweets: result.items.slice(0, limit), nextCursor: result.nextCursor };
+      return {
+        success: true,
+        tweets: result.items.slice(0, limit),
+        nextCursor: result.nextCursor,
+        ...(result.stalled ? { stalled: true } : {}),
+      };
     }
     return { success: false, error: result.error, tweets: result.items, nextCursor: result.nextCursor };
   }
