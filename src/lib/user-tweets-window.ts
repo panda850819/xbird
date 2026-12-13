@@ -100,7 +100,8 @@ export function reachedSince(
  * further cursor) mean every post in the window was read; `max-pages`, `count`,
  * `stalled` (the source repeated its cursor) and `error` mean older ones may be missing.
  * `count` means `-n` was reached; the page that reached it is kept whole, so
- * `nextCursor` resumes the read with nothing skipped. `count` wins over `timeline-end`.
+ * `nextCursor` resumes the read with nothing skipped. Reaching `-n` on the last
+ * page is `timeline-end`: that page is kept whole too, so nothing is missing.
  */
 export type UserTweetsStopReason = 'reached-since' | 'timeline-end' | 'max-pages' | 'count' | 'stalled' | 'error';
 
@@ -124,11 +125,11 @@ export function judgeCompleteness(opts: {
   if (reachedSince(opts.tweets, opts)) {
     return { since, complete: true, stopReason: 'reached-since' };
   }
+  if (!opts.nextCursor && !opts.stalled) {
+    return { since, complete: true, stopReason: 'timeline-end' };
+  }
   if (opts.tweets.length >= opts.countLimit) {
     return { since, complete: false, stopReason: 'count' };
-  }
-  if (!opts.nextCursor) {
-    return { since, complete: true, stopReason: 'timeline-end' };
   }
   return { since, complete: false, stopReason: opts.stalled ? 'stalled' : 'max-pages' };
 }

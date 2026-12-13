@@ -246,8 +246,16 @@ describe('user-tweets window rules', () => {
       stopReason: 'timeline-end',
     });
     expect(judgeCompleteness({ ...base, countLimit: 2 })).toMatchObject({
+      complete: true,
+      stopReason: 'timeline-end',
+    });
+    expect(judgeCompleteness({ ...base, nextCursor: 'C', stalled: true, countLimit: 2 })).toMatchObject({
       complete: false,
       stopReason: 'count',
+    });
+    expect(judgeCompleteness({ ...base, nextCursor: 'C', stalled: true, countLimit: 200 })).toMatchObject({
+      complete: false,
+      stopReason: 'stalled',
     });
   });
 });
@@ -409,7 +417,7 @@ describe.each(['x', 'fxembed'] as const)('user-tweets --since via %s', (source) 
   it.each([
     ['with', WINDOW_FLAGS],
     ['without', ['--since', SINCE]],
-  ])('keeps the page that reaches an explicit -n whole and reports count, %s the exclude flags', async (_label, flags) => {
+  ])('reports timeline-end when an explicit -n is reached on the last page, %s the exclude flags', async (_label, flags) => {
     stubFetch({
       pages: [
         {
@@ -426,6 +434,45 @@ describe.each(['x', 'fxembed'] as const)('user-tweets --since via %s', (source) 
 
     expect(out.ids).toEqual(['210', '209', '207']);
     expect(out.nextCursor).toBeUndefined();
+    expect(out.meta?.window).toMatchObject({ complete: true, stopReason: 'timeline-end' });
+  });
+
+  it('keeps the page that reaches an explicit -n whole and reports count when another page follows', async () => {
+    const served = stubFetch({
+      pages: [
+        {
+          posts: [
+            { id: '210', at: '2026-12-12T08:00:00Z' },
+            { id: '209', at: '2026-12-11T09:00:00Z' },
+            { id: '207', at: '2026-12-10T12:00:00Z' },
+          ],
+          cursor: 'P2',
+        },
+        { posts: PAGE2 },
+      ],
+    });
+
+    const out = await runUserTweets([...WINDOW_FLAGS, '-n', '2'], source);
+
+    expect(served[source]).toBe(1);
+    expect(out.ids).toEqual(['210', '209', '207']);
+    expect(out.nextCursor).toBe('P2');
+    expect(out.meta?.window).toMatchObject({ complete: false, stopReason: 'count' });
+  });
+
+  it('does not report timeline-end when the page that reaches -n repeats its cursor', async () => {
+    const served = stubFetch({
+      pages: [
+        { posts: HEAD, cursor: 'P2' },
+        { posts: [{ id: '209', at: '2026-12-11T09:00:00Z' }], cursor: 'P2' },
+      ],
+    });
+
+    const out = await runUserTweets([...WINDOW_FLAGS, '-n', '3', '--max-pages', '2'], source);
+
+    expect(served[source]).toBe(2);
+    expect(out.ids).toEqual(['210', '207', '209']);
+    expect(out.nextCursor).toBe('P2');
     expect(out.meta?.window).toMatchObject({ complete: false, stopReason: 'count' });
   });
 
