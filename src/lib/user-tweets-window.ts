@@ -99,6 +99,8 @@ export function reachedSince(
  * Why paging stopped. `reached-since` and `timeline-end` (the source gave no
  * further cursor) mean every post in the window was read; `max-pages`, `count`,
  * `stalled` (the source repeated its cursor) and `error` mean older ones may be missing.
+ * `count` wins over `timeline-end`: reading exactly `-n` posts as the timeline
+ * ends is indistinguishable from `-n` cutting the last page, so it reports `count`.
  */
 export type UserTweetsStopReason = 'reached-since' | 'timeline-end' | 'max-pages' | 'count' | 'stalled' | 'error';
 
@@ -122,11 +124,11 @@ export function judgeCompleteness(opts: {
   if (reachedSince(opts.tweets, opts)) {
     return { since, complete: true, stopReason: 'reached-since' };
   }
-  if (!opts.nextCursor) {
-    return { since, complete: true, stopReason: 'timeline-end' };
-  }
   if (opts.tweets.length >= opts.countLimit) {
     return { since, complete: false, stopReason: 'count' };
+  }
+  if (!opts.nextCursor) {
+    return { since, complete: true, stopReason: 'timeline-end' };
   }
   return { since, complete: false, stopReason: opts.stalled ? 'stalled' : 'max-pages' };
 }

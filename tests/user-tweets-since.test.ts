@@ -245,6 +245,10 @@ describe('user-tweets window rules', () => {
       complete: true,
       stopReason: 'timeline-end',
     });
+    expect(judgeCompleteness({ ...base, countLimit: 2 })).toMatchObject({
+      complete: false,
+      stopReason: 'count',
+    });
   });
 });
 
@@ -399,6 +403,29 @@ describe.each(['x', 'fxembed'] as const)('user-tweets --since via %s', (source) 
 
     const out = await runUserTweets(['--since', SINCE, '-n', '3'], source);
 
+    expect(out.meta?.window).toMatchObject({ complete: false, stopReason: 'count' });
+  });
+
+  it.each([
+    ['with', WINDOW_FLAGS],
+    ['without', ['--since', SINCE]],
+  ])('reports count when an explicit -n cuts the last page short, %s the exclude flags', async (_label, flags) => {
+    stubFetch({
+      pages: [
+        {
+          posts: [
+            { id: '210', at: '2026-12-12T08:00:00Z' },
+            { id: '209', at: '2026-12-11T09:00:00Z' },
+            { id: '207', at: '2026-12-10T12:00:00Z' },
+          ],
+        },
+      ],
+    });
+
+    const out = await runUserTweets([...flags, '-n', '2'], source);
+
+    expect(out.ids).toEqual(['210', '209']);
+    expect(out.nextCursor).toBeUndefined();
     expect(out.meta?.window).toMatchObject({ complete: false, stopReason: 'count' });
   });
 
