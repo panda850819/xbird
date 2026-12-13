@@ -1,7 +1,30 @@
 import type { AbstractConstructor, Mixin, TwitterClientBase } from './twitter-client-base.js';
 import { buildUserTweetsFeatures } from './twitter-client-features.js';
 import type { GraphqlTweetResult, SearchResult, TweetData } from './twitter-client-types.js';
-import { extractCursorFromInstructions, parseTweetsFromInstructions } from './twitter-client-utils.js';
+import {
+  extractCursorFromInstructions,
+  type ParseTweetsOptions,
+  parseTweetsFromInstructions,
+} from './twitter-client-utils.js';
+
+type TimelineInstruction = NonNullable<Parameters<typeof parseTweetsFromInstructions>[0]>[number];
+type TimelineEntry = NonNullable<TimelineInstruction['entries']>[number];
+
+/**
+ * X delivers the profile's pinned post as a standalone `TimelinePinEntry` instruction
+ * (singular `entry`), outside the `TimelineAddEntries` list, and only on the first page.
+ */
+export function parsePinnedTweet(
+  instructions: Array<{ type?: string; entry?: TimelineEntry }> | undefined,
+  options: ParseTweetsOptions,
+): TweetData | undefined {
+  const pinEntry = instructions?.find((instruction) => instruction.type === 'TimelinePinEntry')?.entry;
+  if (!pinEntry) {
+    return undefined;
+  }
+  const [pinned] = parseTweetsFromInstructions([{ entries: [pinEntry] }], options);
+  return pinned ? { ...pinned, isPinned: true } : undefined;
+}
 
 /** Options for user tweets fetch methods */
 export interface UserTweetsFetchOptions {
@@ -117,6 +140,7 @@ export function withUserTweets<TBase extends AbstractConstructor<TwitterClientBa
                       timeline?: {
                         instructions?: Array<{
                           type?: string;
+                          entry?: TimelineEntry;
                           entries?: Array<{
                             content?: {
                               itemContent?: {
@@ -178,10 +202,12 @@ export function withUserTweets<TBase extends AbstractConstructor<TwitterClientBa
             }
 
             const instructions = data.data?.user?.result?.timeline?.timeline?.instructions;
-            const pageTweets = parseTweetsFromInstructions(instructions, { quoteDepth: this.quoteDepth, includeRaw });
+            const parseOptions = { quoteDepth: this.quoteDepth, includeRaw };
+            const pageTweets = parseTweetsFromInstructions(instructions, parseOptions);
+            const pinnedTweet = parsePinnedTweet(instructions, parseOptions);
             const pageCursorValue = extractCursorFromInstructions(instructions);
 
-            return { success: true as const, tweets: pageTweets, cursor: pageCursorValue, had404 };
+            return { success: true as const, tweets: pageTweets, pinnedTweet, cursor: pageCursorValue, had404 };
           } catch (error) {
             lastError = error instanceof Error ? error.message : String(error);
           }
@@ -220,18 +246,24 @@ export function withUserTweets<TBase extends AbstractConstructor<TwitterClientBa
         }
         pagesFetched += 1;
 
-        let added = 0;
+        const countBeforePage = tweets.length;
+        const isFirstPage = pagesFetched === 1 && !options.cursor;
+        if (isFirstPage && page.pinnedTweet && !seen.has(page.pinnedTweet.id)) {
+          seen.add(page.pinnedTweet.id);
+          tweets.push(page.pinnedTweet);
+        }
+
         for (const tweet of page.tweets) {
+          if (tweets.length >= limit) {
+            break;
+          }
           if (seen.has(tweet.id)) {
             continue;
           }
           seen.add(tweet.id);
           tweets.push(tweet);
-          added += 1;
-          if (tweets.length >= limit) {
-            break;
-          }
         }
+        const added = tweets.length - countBeforePage;
 
         const pageCursor = page.cursor;
         if (!pageCursor || pageCursor === cursor || page.tweets.length === 0 || added === 0) {
