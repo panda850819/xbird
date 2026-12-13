@@ -18,4 +18,5 @@ All notable changes to `xbird` are documented here.
 - Agent Skills-compatible usage guide in `skills/xbird`.
 - Mutation safeguards with `XBIRD_DISABLE_LIVE_WRITES`, `--dry-run`, and `--expect-user`.
 - Bun launcher isolation from working-directory `.env` files.
+- Public FxEmbed read fallback for `read`, `thread`, `replies`, and `user-tweets` when X answers `AUTHENTICATION_REQUIRED` or `RATE_LIMITED`, or no cookies exist; `meta.source` reports `x` or `fxembed`, and `XBIRD_FXEMBED=0` turns it off.
 - Bun build, lint, unit-test, package-installation smoke, live-test, and standalone-binary workflows.

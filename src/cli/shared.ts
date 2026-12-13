@@ -43,7 +43,7 @@ export type CliContext = {
   failWithTweets: (
     message: string,
     result: { tweets?: TweetData[]; nextCursor?: string },
-    options: { usePagination: boolean },
+    options: { usePagination: boolean; code?: CliErrorCode; meta?: CliResultMeta },
   ) => never;
   colors: {
     banner: (t: string) => string;
@@ -65,7 +65,10 @@ export type CliContext = {
   resolveQuoteDepthFromOptions: (options: { quoteDepth?: string | number }) => number | undefined;
   resolveCredentialsFromOptions: (opts: CredentialsOptions) => ReturnType<typeof resolveCredentials>;
   loadMedia: (opts: { media: string[]; alts: string[] }) => MediaSpec[];
-  printTweets: (tweets: TweetData[], opts?: { json?: boolean; emptyMessage?: string; showSeparator?: boolean }) => void;
+  printTweets: (
+    tweets: TweetData[],
+    opts?: { json?: boolean; emptyMessage?: string; showSeparator?: boolean; meta?: CliResultMeta },
+  ) => void;
   printTweetsResult: (
     result: {
       tweets?: TweetData[];
@@ -75,6 +78,7 @@ export type CliContext = {
       json: boolean;
       usePagination: boolean;
       emptyMessage: string;
+      meta?: CliResultMeta;
     },
   ) => void;
   extractTweetId: (tweetIdOrUrl: string) => string;
@@ -342,10 +346,10 @@ export function createCliContext(normalizedArgs: string[], env: NodeJS.ProcessEn
 
   function printTweets(
     tweets: TweetData[],
-    opts: { json?: boolean; emptyMessage?: string; showSeparator?: boolean } = {},
+    opts: { json?: boolean; emptyMessage?: string; showSeparator?: boolean; meta?: CliResultMeta } = {},
   ) {
     if (opts.json) {
-      printJson(tweets);
+      printJson(tweets, opts.meta);
       return;
     }
     if (tweets.length === 0) {
@@ -425,14 +429,17 @@ export function createCliContext(normalizedArgs: string[], env: NodeJS.ProcessEn
 
   function printTweetsResult(
     result: { tweets?: TweetData[]; nextCursor?: string },
-    opts: { json: boolean; usePagination: boolean; emptyMessage: string },
+    opts: { json: boolean; usePagination: boolean; emptyMessage: string; meta?: CliResultMeta },
   ) {
     const tweets = result.tweets ?? [];
     if (opts.json && opts.usePagination) {
-      printJson({ tweets, nextCursor: result.nextCursor ?? null }, { nextCursor: result.nextCursor ?? null });
+      printJson(
+        { tweets, nextCursor: result.nextCursor ?? null },
+        { ...opts.meta, nextCursor: result.nextCursor ?? null },
+      );
       return;
     }
-    printTweets(tweets, { json: opts.json, emptyMessage: opts.emptyMessage });
+    printTweets(tweets, { json: opts.json, emptyMessage: opts.emptyMessage, meta: opts.meta });
   }
 
   function printJson<T>(data: T, meta: CliResultMeta = {}): void {
@@ -454,15 +461,16 @@ export function createCliContext(normalizedArgs: string[], env: NodeJS.ProcessEn
   function failWithTweets(
     message: string,
     result: { tweets?: TweetData[]; nextCursor?: string },
-    options: { usePagination: boolean },
+    options: { usePagination: boolean; code?: CliErrorCode; meta?: CliResultMeta },
   ): never {
     const tweets = result.tweets ?? [];
     const hasPartialData = tweets.length > 0;
     const data = options.usePagination ? { tweets, nextCursor: result.nextCursor ?? null } : tweets;
     fail(message, {
-      code: hasPartialData ? 'PARTIAL_RESULT' : undefined,
+      code: hasPartialData ? 'PARTIAL_RESULT' : options.code,
       data: hasPartialData ? data : undefined,
       meta: {
+        ...options.meta,
         partial: hasPartialData,
         ...(result.nextCursor ? { nextCursor: result.nextCursor } : {}),
       },

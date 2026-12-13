@@ -16,7 +16,11 @@ export type CliErrorCode =
   | 'PARTIAL_RESULT'
   | 'RATE_LIMITED';
 
+/** Where a read came from: X GraphQL or the public FxEmbed fallback. */
+export type ReadSource = 'x' | 'fxembed';
+
 export type CliResultMeta = {
+  source?: ReadSource;
   nextCursor?: string | null;
   partial?: boolean;
   pagesFetched?: number;
