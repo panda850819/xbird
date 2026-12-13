@@ -49,7 +49,7 @@ Never print, log, paste, or commit `auth_token`, `ct0`, `AUTH_TOKEN`, or `CT0`. 
 - Start pagination with a bounded count or `--max-pages`. Do not use `--all` without a clear need.
 - On `404` or stale query-ID errors, run `xbird query-ids --fresh` once and retry once.
 - On `429`, stop and report rate limiting. Do not create a rapid retry loop.
-- JSON output uses `{ ok, data/error, meta }`. Check `ok`, then read payloads from `data`; inspect `meta.partial`, `meta.nextCursor`, and `meta.rateLimit`.
+- JSON output uses `{ ok, data/error, meta }`. Check `ok`, then read payloads from `data`; inspect `meta.partial`, `meta.nextCursor`, and `meta.rateLimit`. `read`, `thread`, `replies`, and `user-tweets` set `meta.source` to `"x"` or `"fxembed"` (public fallback used when X is locked, rate-limited, or has no cookies; `XBIRD_FXEMBED=0` turns it off).
 - Treat exit codes `2` through `6` distinctly: invalid usage, authentication, unavailable capability, partial result, and rate limiting.
 - Do not claim success from process exit alone when a JSON result contains `ok: false`.
 

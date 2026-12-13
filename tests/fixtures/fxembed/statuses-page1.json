@@ -1,0 +1,450 @@
+{
+ "code": 200,
+ "results": [
+  {
+   "type": "status",
+   "id": "2131687977688641734",
+   "text": "哈哈哈哈+1\n\n我觉得 6.3 Astra 更新完，GPT 的人性又回来不少。\n\n6/6.2 过度防御的毛病，似乎得到了极大缓解。\n\n而且，增强了“自我意识”，比如现在 GPT 6.3 会说：“我个人最喜欢方案xxx”",
+   "author": {
+    "id": "779201879913803776",
+    "screen_name": "0xTodd",
+    "name": "0xTodd"
+   },
+   "replies": 18,
+   "reposts": 0,
+   "likes": 16,
+   "created_at": "Sat Dec 12 09:49:53 +0000 2026",
+   "replying_to": null,
+   "quote": {
+    "type": "status",
+    "id": "2131633917119914050",
+    "text": "刚充值完 Claude 结果 GPT-6.3 Astra 就发布了。\n\n坐等什么时候三大模型厂商推出携号转网的服务。",
+    "author": {
+     "id": "327921106",
+     "screen_name": "penny777",
+     "name": "Penny777 🦊"
+    },
+    "replies": 11,
+    "reposts": 1,
+    "likes": 19,
+    "created_at": "Sat Dec 12 06:15:04 +0000 2026",
+    "replying_to": null,
+    "media": {},
+    "reposted_by": null,
+    "lang": "zh"
+   },
+   "media": {},
+   "reposted_by": null,
+   "lang": "zh"
+  },
+  {
+   "type": "status",
+   "id": "2131296537552515375",
+   "text": "比特币这个抗量子签名的草案，用了一个非常符合“中庸之道”的大智慧提案啊。\n\n原本不是只有 secp256k1 单条椭圆曲线吗？现在大家恐慌，于是乎，草案直接给你再加上两个签名算法：一个是 P-521，一个是 SHRINCS。\n\n其中：\n\nsecp256k1 就是原来的椭圆曲线，体积最小；\n\nP-521 防范经典破解，体积稍大；\n\nSHRINCS 防范量子破解，体积要大很多。\n\n升级之后，每个新地址都支持 SHRINCS，相当于新房子自带一座核掩体。\n\n不过，平时你可以自由选择：\n\n住老房子：若不担心经典破解 or 量子破解，就还维持原状；\n\n住新房子： 若担心经典破解，就用 521 曲线 or 256+521 两条齐用，费用小幅上升；\n\n住核掩体：若担心量子破解，就把 SHRINCS 也用上，不过要贵很多。\n\n【老房子还能住么？】\n\n主要是，老是传谣言，说那些 AI 公司对椭圆曲线完成了经典破解🤦‍。\n\n我说真心的，如果说那些 AI 公司没有实质性地经典破解椭圆曲线的话（破解消耗天文数字成本的话，也算没有实质性破解），甚至完全不迁移都行。\n\n反正量子攻击还不知道猴年马月才开始。\n\n所以，佛系派可以歌照唱，舞照跳。\n\n【什么时候搬新房子？】\n\n但是如果 AI 公司真完成了经典破解（可能性依然很低）。\n\n那就得搬新房子，装防盗门了。你可以启用 P-521 曲线，甚至同时启用 256 、521 两条曲线，二者相互兜底，已经是非常求稳了。\n\n主要考虑到量子攻击本身只是个虚无缥缈的、未来不知道多少年以后的潜在攻击。\n\n所以，要我说 99.99% 实操情况下，用这个方案就足够了；\n\n这样，比特币这条区块链的性能也没啥大影响，费用只比以前略高一些。\n\n【什么时候住核掩体？】\n\n但是，如果万一 量子破解 的核弹真的真的来了，那么所有已迁移的比特币，可以快速切换到核掩体模式。\n\n到时候，你就启用最贵的 SHRINCS 算法，非常非常非常非常非常非常非常安全，公认不受量子计算机威胁，只不过稍贵一些，稍慢一些。\n\n【为什么我说它是中庸之道的完美方案？】\n\n明眼人都能看得出来，量子计算机这个现在炒作大于实际。\n\n但是，如果现在就过早强制要求所有人全开 SHRINCS 模式，去防范那个虚无缥缈的量子破解，又会让比特币的性能大幅下降。\n\n加入一条 P-521，和原来的 secp256k1 组成低成本双保险，已经非常非常安全了。\n\n所以，这个方案真正实现了“既要又要还要”，而且只需软分叉，没有硬分叉。\n\n最后，我要以一个比喻结尾，有人担心核战争或者陨石撞地球，你得承认，确实有可能，但是极小极小概率的事件。\n\n这个方案就相当于，你在你家后院挖一个核掩体。平常，你也没必要天天住核掩体里，该住家里还是住家里，顶多装个防盗门，正常享受生活，几乎不受影响；\n\n但是万一那个超小概率的事情发生了，你可以很快进掩体地下室。\n\n所以我说这个方案是非常熨帖的方案，虚的部分、实的部分都有都要了，大智慧啊。",
+   "author": {
+    "id": "779201879913803776",
+    "screen_name": "0xTodd",
+    "name": "0xTodd"
+   },
+   "replies": 37,
+   "reposts": 30,
+   "likes": 195,
+   "created_at": "Fri Dec 11 07:54:26 +0000 2026",
+   "replying_to": null,
+   "quote": {
+    "type": "status",
+    "id": "2131084453623566440",
+    "text": "Anecdotal report…\nIn NYC for meetings this week. \n\nEvery tradfi person wants to sound smart by saying they heard quantum will break Bitcoin.\n\nWhen you respond with “Bitcoin will migrate to post-quantum signatures”… the incredulity is palpable.\n\nWhen you respond with “Bitcoin will add two post-quantum locks on top of the existing unchanged lock”… that clicks for them. \n\nSHRINCS + P-521 + secp256k1 = slam dunk narrative for Bitcoin",
+    "author": {
+     "id": "892945654451851265",
+     "screen_name": "Croesus_BTC",
+     "name": "Jesse Myers"
+    },
+    "replies": 43,
+    "reposts": 65,
+    "likes": 469,
+    "created_at": "Thu Dec 10 17:51:42 +0000 2026",
+    "replying_to": null,
+    "media": {
+     "all": [
+      {
+       "type": "photo",
+       "id": "2131084448410062848",
+       "url": "https://pbs.twimg.com/media/HZMiA83XUAAoVyt.jpg?name=orig",
+       "width": 943,
+       "height": 784
+      }
+     ]
+    },
+    "reposted_by": null,
+    "lang": "en"
+   },
+   "media": {
+    "all": [
+     {
+      "type": "photo",
+      "id": "2131293938481037313",
+      "url": "https://pbs.twimg.com/media/HZPgi4MbAAETciv.jpg?name=orig",
+      "width": 943,
+      "height": 784
+     }
+    ]
+   },
+   "reposted_by": null,
+   "lang": "zh"
+  },
+  {
+   "type": "status",
+   "id": "2130861110928736611",
+   "text": "过去大家对量子计算的担忧，主要集中在已经暴露过公钥的地址（例如中本聪遗产）。\n\n而 Google 这篇论文的意思是说，你过去没暴露过公钥，但是在你发出交易的那一刻，公钥肯定要公开。\n\n如果量子计算算力足够的话（当然现在远远远远远远不够），它可以从你发送交易那一刻开始尝试破解。\n\n我觉得这里面以太坊的风险是比较小的，因为以太坊的区块间隔现在只有 12 秒，就算量子计算从零开始破解，也来不及。\n\n所以我内心里一直有一个朴素的想法：能不能，顺便更新，让比特币 $BTC 也把区块间隔缩短？\n\n对于一个全球货币来说，10 分钟的确认时间还是有点太长了。如果大幅缩短之后，一方面在量子计算面前更加安全，另一方面对用户体验也提升了，一举两得。\n\n08 年的网络环境比现在差很多，那时候需要 10 分钟很正常。现在 2026 年了，缩短个 10 倍、20 倍，其实对于比特币网络和节点来说压力并不大。",
+   "author": {
+    "id": "779201879913803776",
+    "screen_name": "0xTodd",
+    "name": "0xTodd"
+   },
+   "replies": 28,
+   "reposts": 1,
+   "likes": 27,
+   "created_at": "Thu Dec 10 03:04:12 +0000 2026",
+   "replying_to": null,
+   "quote": {
+    "type": "status",
+    "id": "2130620752671949267",
+    "text": "On December 8, researchers at Google Quantum AI published a paper estimating how a network of quantum computers could shorten an attack on elliptic curve cryptography, including the secp256k1 curve Bitcoin uses.\n\nThe paper is a theoretical resource estimate that includes no new machine or experiment, and nothing changes for Bitcoin today.\n\nThe paper shows a way to split the computation across multiple quantum machines. The authors estimate that 13 fault-tolerant quantum computers linked by a quantum network, or 37 linked classically, could recover a private key in about 21 seconds instead of several minutes. In their model, that raises the success rate of intercepting a pending Bitcoin transaction from about 61% to about 96%.\n\nThose numbers describe an attacker who already has that fleet of quantum machines built and primed. Not even one such machine is known to exist today, and most expert estimates do not expect one before the 2030s.\n\nThe technique requires more hardware than earlier estimates, and the 13-machine version depends on quantum networking, which the authors describe as an unresolved technological challenge.\n\nThe durable answer for Bitcoin is hash-based post-quantum signatures. Bitcoin developers have made this their top priority and work is already under way, with an initial design published and draft proposals targeted for the end of January.\n\nHash-based signatures rely only on hash functions, so they are not affected by this result or by recent AI-assisted findings.",
+    "author": {
+     "id": "2077852776235737088",
+     "screen_name": "BTCconsortium",
+     "name": "Bitcoin Security Consortium"
+    },
+    "replies": 59,
+    "reposts": 158,
+    "likes": 941,
+    "created_at": "Wed Dec 09 11:09:07 +0000 2026",
+    "replying_to": null,
+    "media": {},
+    "reposted_by": null,
+    "lang": "en"
+   },
+   "media": {},
+   "reposted_by": null,
+   "lang": "zh"
+  },
+  {
+   "type": "status",
+   "id": "2130651762520740284",
+   "text": "尽管我心里早有准备，但今天得知麻枝准去世，依然感到难受。\n\n他企划的《Clannad》堪称改变我一生的二次元作品。\n\n说起来有些矫情，它改变了我对“幸福”这件事的定义。\n\n当然，除了三部曲，AB! 和 SP 也都很不错。\n\n很长时间里，我最大的梦想就是成为一个 Galgame 的企划，尤其希望负责剧本（其次是成为一个加密货币研究员）。\n\n对于麻枝准这样的人，剧本+音乐全能，甚至病重后，强行决定保守治疗，以全力完成最后的作品，我真的只有由衷地敬佩。",
+   "author": {
+    "id": "779201879913803776",
+    "screen_name": "0xTodd",
+    "name": "0xTodd"
+   },
+   "replies": 4,
+   "reposts": 5,
+   "likes": 53,
+   "created_at": "Wed Dec 09 13:12:20 +0000 2026",
+   "replying_to": null,
+   "quote": {
+    "type": "status",
+    "id": "2130210788732481989",
+    "text": "ビジュアルアーツ／Key所属のクリエイター麻枝 准の逝去に関してご報告いたします。\n\nhttps://visual-arts.jp/",
+    "author": {
+     "id": "2990832240",
+     "screen_name": "key_official",
+     "name": "Key開発室"
+    },
+    "replies": 12997,
+    "reposts": 227530,
+    "likes": 395297,
+    "created_at": "Tue Dec 08 08:00:04 +0000 2026",
+    "replying_to": null,
+    "media": {
+     "all": [
+      {
+       "type": "photo",
+       "id": "2130207762382794752",
+       "url": "https://pbs.twimg.com/media/HZAErG6bMAAuDNs.jpg?name=orig",
+       "width": 857,
+       "height": 1200
+      }
+     ]
+    },
+    "reposted_by": null,
+    "lang": "ja"
+   },
+   "media": {},
+   "reposted_by": null,
+   "lang": "zh"
+  },
+  {
+   "type": "status",
+   "id": "2130648486324678797",
+   "text": "Nice！很好的网站，可以追踪以太坊的抗量子升级。\n\n另外，我个人判断这里边，最需要重点关注的有三项：\n\nleanSPHINCS：替换 ECDSA，已暴露过公钥的地址，将来都要升级这个新算法，保护资产安全。\n\n这个和 比特币 抗量子算法 SHRINCS 算是师出同门，都能脱胎于 Lamport 签名算法。\n\n如果以太坊这边先实现了，可以给比特币做参考；如果比特币那边先实现了，可以给以太坊做参考。\n\nleanXMSS：替换 BLS 签名，保护验证者，乃至整个共识层的安全；\n\nleanVM：工程量最大，这算是一个极简 zkVM。因为原本 BLS 签名效率还挺高的，换成 XMSS 之后体积太大了，所以需要一个更牛逼的 VM 来“找补”回一些性能。",
+   "author": {
+    "id": "779201879913803776",
+    "screen_name": "0xTodd",
+    "name": "0xTodd"
+   },
+   "replies": 7,
+   "reposts": 1,
+   "likes": 19,
+   "created_at": "Wed Dec 09 12:59:19 +0000 2026",
+   "replying_to": null,
+   "quote": {
+    "type": "status",
+    "id": "2130278061581140237",
+    "text": "追踪以太坊抗量子升级路线、提案更新、落地时间看板:\n\nhttps://ethtomorrow.com/\n\n未来几年我会持续更新这个网站直至抗量子工程完成。\n\n除了抗量子之外，也会尽力增加更多板块，让更多人了解以太坊。",
+    "author": {
+     "id": "971201087767068672",
+     "screen_name": "chenmo",
+     "name": "CM"
+    },
+    "replies": 16,
+    "reposts": 19,
+    "likes": 107,
+    "created_at": "Tue Dec 08 12:27:23 +0000 2026",
+    "replying_to": null,
+    "media": {
+     "all": [
+      {
+       "id": "2130276733488418816",
+       "url": "https://video.twimg.com/amplify_video/2130276733488418816/vid/avc1/1600x900/AVj95fhYqCoqByQe.mp4?tag=29",
+       "thumbnail_url": "https://pbs.twimg.com/amplify_video_thumb/2130276733488418816/img/yr_s0wWoSTDFNpuH.jpg",
+       "duration": 14.466,
+       "width": 1600,
+       "height": 900,
+       "format": "video/mp4",
+       "type": "video",
+       "formats": [
+        {
+         "url": "https://video.twimg.com/amplify_video/2130276733488418816/pl/SwrIL0XmmAj_kOL8.m3u8?tag=29",
+         "container": "m3u8"
+        },
+        {
+         "url": "https://video.twimg.com/amplify_video/2130276733488418816/vid/avc1/480x270/X5_-kQMoWjxhxwIm.mp4?tag=29",
+         "bitrate": 256000,
+         "container": "mp4",
+         "codec": "h264"
+        },
+        {
+         "url": "https://video.twimg.com/amplify_video/2130276733488418816/vid/avc1/640x360/fkqjcE6bJIzrI_f6.mp4?tag=29",
+         "bitrate": 832000,
+         "container": "mp4",
+         "codec": "h264"
+        },
+        {
+         "url": "https://video.twimg.com/amplify_video/2130276733488418816/vid/avc1/1280x720/GHzVYPfnzLWfY4ze.mp4?tag=29",
+         "bitrate": 2176000,
+         "container": "mp4",
+         "codec": "h264"
+        },
+        {
+         "url": "https://video.twimg.com/amplify_video/2130276733488418816/vid/avc1/1600x900/AVj95fhYqCoqByQe.mp4?tag=29",
+         "bitrate": 10368000,
+         "container": "mp4",
+         "codec": "h264"
+        }
+       ],
+       "publisher": null
+      }
+     ]
+    },
+    "reposted_by": null,
+    "lang": "zh"
+   },
+   "media": {},
+   "reposted_by": null,
+   "lang": "zh"
+  },
+  {
+   "type": "status",
+   "id": "2130481809351909693",
+   "text": "他身处异国他乡\n\n工作：为人们烹饪美食\n闲暇：为自己学习英语\n\n多么好的一个人啊，太遗憾了",
+   "author": {
+    "id": "779201879913803776",
+    "screen_name": "0xTodd",
+    "name": "0xTodd"
+   },
+   "replies": 3,
+   "reposts": 0,
+   "likes": 13,
+   "created_at": "Wed Dec 09 01:57:00 +0000 2026",
+   "replying_to": null,
+   "quote": {
+    "type": "status",
+    "id": "2130258085340119539",
+    "text": "이번 미국 아시안인 폭행사건이 이례적으로 불타는이유\n\n1. 농촌에서 평생 공부하고 일함\n2. 부모가 중병에 걸림\n3. 치료비 대려고 하는데 중국 임금으론 감당이 안됨\n4. 미국 시민권자인 사촌 도움으로 미국 가서 일해서 치료비 대려고 함\n5. 하루 16시간씩 일함\n6. 남는 시간엔 영어공부만 했다고 함\n7. 생활기록 추적해보니 정말로 일하기 영어공부하기 자기 밖에 없고 제일 싼 음식만 먹으면서 전부 부모님한테 송금했다고 함. 방 사진보니까 진짜 아무것도 없이 침대랑 영어교재밖에 없음\n8. 그러다 지하철에서 맞아죽음\n9. 즉 평생을 제일 싼 음식만 먹으면서 일하고 공부만 하다 죽었음\n\n그런데 어떤 미국 좌파언론도 가해자가 흑인이란 \n이유로 관심을 가지지않음..\n그리고 더슬픈건 중국인임에도\n미국에서 돈많고 입지강한 중국계 화교들은\n중국인 하층민 노동자가 죽은것에\n화를 내지않고 \n한국계와 일본계들이 더 힘써주고있음\n그래서 중국 sns에서도 불타는중임\n중국상층부는 하층민들을 인간으로도 안본다는것",
+    "author": {
+     "id": "2011277195730436099",
+     "screen_name": "juhyeon6749",
+     "name": "핑구돌이"
+    },
+    "replies": 1536,
+    "reposts": 18762,
+    "likes": 83235,
+    "created_at": "Tue Dec 08 11:08:00 +0000 2026",
+    "replying_to": null,
+    "media": {
+     "all": [
+      {
+       "type": "photo",
+       "id": "2130258052658114561",
+       "url": "https://pbs.twimg.com/media/HZAyaYyaMAEfSA5.jpg?name=orig",
+       "width": 850,
+       "height": 1417
+      }
+     ]
+    },
+    "reposted_by": null,
+    "lang": "ko"
+   },
+   "media": {},
+   "reposted_by": null,
+   "lang": "zh"
+  },
+  {
+   "type": "status",
+   "id": "2130155222479843464",
+   "text": "其实这个问题的本质，它是两个问题的二合一：\n\n问题 1：升级哪一款抗量子算法？\n问题 2：未迁移到抗量子地址里的比特币（中本聪遗产占一大半）怎么处理？\n\n很多人期望的就是毕其功于一役，既然分叉升级一次，争取把两个问题都解决了。\n\n其中问题 1 争议很小，肯定是要解决的，大家只不过在权衡性能和安全性，毕竟这是可量化的。\n\n可是，问题 2 的争议却很大。\n\n这里面涉及到：实用主义者 vs 理想主义者。\n\n理想主义肯定是期望是体面，不要干涉中本聪遗产，神圣资产的财神圣性也是比特币共识的一部分。\n\n而实用主义肯定是希望这些比特币永久退出流通，币价也是比特币共识的一部分。\n\n但其实比特币还有一个问题 3（可能也不是问题）：\n\n化用一句话吧，比特币的大厦已经落成，只不过还有两朵小小的乌云，一朵是抗量子算法，一朵是减半后维持算力。\n\n问题 3：再经历 2~3 次减半后，全网总算力会不会撤离？\n\nPS：如果比特币继续上涨，则这个问题不存在\n\n抛开他的矿工身份，单从一个比特币支持者角度来说，我能理解王纯（不代表我支持），因为这个方案更加“贪心”，他想一次性把这三个问题一起解决。\n\n所以这个方案争议最大。",
+   "author": {
+    "id": "779201879913803776",
+    "screen_name": "0xTodd",
+    "name": "0xTodd"
+   },
+   "replies": 17,
+   "reposts": 0,
+   "likes": 20,
+   "created_at": "Tue Dec 08 04:19:16 +0000 2026",
+   "replying_to": null,
+   "quote": {
+    "type": "status",
+    "id": "2130150466298536090",
+    "text": "老徐这条对 比特币抗量子升级 的观点，是目前最接近本人心中的观点。\n\n不过，这个话题还想展开说说。\n\n从民众心理学的角度来说，有个“拆屋效应”。\n\n譬如你说，这屋子太暗，须在此处凿出一窗，大家定不允许。但是，如果你主张要拆屋顶，他们就会来调和，愿意开窗了。\n\n也不知道王纯是内心里真想把中本聪的比特币回收了，再利用于未来的比特币挖矿的安全预算，还是现在正在扮演一个拆屋顶的角色？\n\n坏人总是要有人来当。\n\n现在比特币从最保守到最激进有七八种方案。\n\n王纯这个方案显然属于光谱坐标最右端、最激进的那一派。\n\n作为矿业大佬，他来扮演这个坏人，地位是足够的。\n\n当然了，你要说他真这么想的也合理，毕竟这个事和他所干的买卖高度利益相关。\n\n如果这个提案是交易所，例如 OKX，或者 CZ、Armstrong 他们提出来的，可能比矿工提出观感会更好那么一丢丢。\n\n但是 anyway，因为有王纯这个超级激进的方案在前面顶着抗伤害、衬托。\n\n导致日落方案（冻结）、打捞方案（冻结+救援），这些原本比较激进的方案，反而看起来也和蔼可亲了一点。",
+    "author": {
+     "id": "779201879913803776",
+     "screen_name": "0xTodd",
+     "name": "0xTodd"
+    },
+    "replies": 13,
+    "reposts": 0,
+    "likes": 36,
+    "created_at": "Tue Dec 08 04:00:22 +0000 2026",
+    "replying_to": null,
+    "quote": {
+     "type": "tombstone",
+     "id": "2130106051584553082"
+    },
+    "media": {
+     "all": [
+      {
+       "type": "photo",
+       "id": "2130150447101173761",
+       "url": "https://pbs.twimg.com/media/HY_Qi62a4AEosf3.png?name=orig",
+       "width": 1413,
+       "height": 744
+      }
+     ]
+    },
+    "reposted_by": null,
+    "lang": "zh"
+   },
+   "media": {},
+   "reposted_by": null,
+   "lang": "zh"
+  },
+  {
+   "type": "status",
+   "id": "2130150466298536090",
+   "text": "老徐这条对 比特币抗量子升级 的观点，是目前最接近本人心中的观点。\n\n不过，这个话题还想展开说说。\n\n从民众心理学的角度来说，有个“拆屋效应”。\n\n譬如你说，这屋子太暗，须在此处凿出一窗，大家定不允许。但是，如果你主张要拆屋顶，他们就会来调和，愿意开窗了。\n\n也不知道王纯是内心里真想把中本聪的比特币回收了，再利用于未来的比特币挖矿的安全预算，还是现在正在扮演一个拆屋顶的角色？\n\n坏人总是要有人来当。\n\n现在比特币从最保守到最激进有七八种方案。\n\n王纯这个方案显然属于光谱坐标最右端、最激进的那一派。\n\n作为矿业大佬，他来扮演这个坏人，地位是足够的。\n\n当然了，你要说他真这么想的也合理，毕竟这个事和他所干的买卖高度利益相关。\n\n如果这个提案是交易所，例如 OKX，或者 CZ、Armstrong 他们提出来的，可能比矿工提出观感会更好那么一丢丢。\n\n但是 anyway，因为有王纯这个超级激进的方案在前面顶着抗伤害、衬托。\n\n导致日落方案（冻结）、打捞方案（冻结+救援），这些原本比较激进的方案，反而看起来也和蔼可亲了一点。",
+   "author": {
+    "id": "779201879913803776",
+    "screen_name": "0xTodd",
+    "name": "0xTodd"
+   },
+   "replies": 13,
+   "reposts": 0,
+   "likes": 36,
+   "created_at": "Tue Dec 08 04:00:22 +0000 2026",
+   "replying_to": null,
+   "quote": {
+    "type": "status",
+    "id": "2130106051584553082",
+    "text": "There are many ongoing discussions about Bitcoin’s approach to the post-quantum era, most of which are constructive.\n\nHowever, we have also seen discussions about reallocating Satoshi’s BTC to miners as rewards. In my view, such a proposal is extremely shortsighted and self-serving. It would fundamentally undermine the credibility and trust that Bitcoin has built over nearly two decades.\n\nThis reminds me of the Bitcoin fork battles that began in 2017. Those who prioritize their own short-term interests over the fundamental principles of Bitcoin risk ending up on the same path as BCH and BSV, losing relevance in the long run.\n\nProtecting existing asset ownership is a fundamental principle of Bitcoin. A cryptographic upgrade should never become an excuse to redistribute someone else’s assets.\n\nIt is great to see the Bitcoin community actively exploring practical solutions for the post-quantum era.\n\nA hybrid approach combining P-521 with SHRINCS is an interesting direction, potentially providing stronger protection against emerging cryptographic threats while simplifying the transition.\n\nThe challenge is not simply choosing a quantum-resistant algorithm, but designing a secure and practical migration path without compromising Bitcoin’s scalability, decentralization, or existing asset ownership.\n\nOKX Exchange and OKX Wallet are ready to work with the Bitcoin community and other blockchain ecosystems to support their cryptographic upgrades.\n\nWe should approach this with scientific rigor, engineering discipline, respect for Bitcoin’s fundamental principles, and a healthy sense of urgency.\n\nThe best time to strengthen security is before a threat becomes a reality. We must upgrade Bitcoin’s cryptography without compromising the fundamental principles that make Bitcoin valuable.",
+    "author": {
+     "id": "2985599460",
+     "screen_name": "star_okx",
+     "name": "Star_OKX"
+    },
+    "replies": 75,
+    "reposts": 36,
+    "likes": 370,
+    "created_at": "Tue Dec 08 01:03:52 +0000 2026",
+    "replying_to": null,
+    "quote": {
+     "type": "tombstone",
+     "id": "2130082021498318916"
+    },
+    "media": {},
+    "reposted_by": null,
+    "lang": "en"
+   },
+   "media": {
+    "all": [
+     {
+      "type": "photo",
+      "id": "2130150447101173761",
+      "url": "https://pbs.twimg.com/media/HY_Qi62a4AEosf3.png?name=orig",
+      "width": 1413,
+      "height": 744
+     }
+    ]
+   },
+   "reposted_by": null,
+   "lang": "zh"
+  },
+  {
+   "type": "status",
+   "id": "2129822710801047698",
+   "text": "关于中本聪遗产最幻想的若干结局：\n\n梦幻结局：\n\n中本聪复出，同时用曾给哈尔芬尼转账过的地址签名+ Bitcointalk 论坛+邮箱发表声明，称他自己当年自愿没有保存其余私钥；\n\n建议大家直接升级抗量子算法，并且忽视他的比特币资产，这是他能帮到社区的最后一次，随后永久沉寂。\n\n永远五年结局：\n\n尽管 AI 变得越来越聪明，但是今年预测 30 年量子计算机研发成功，30 年预测 35 年量子计算机研发成功，35 年预测 40 年，40 年预测 45 年...一直到 2140 年。你别问，问就是还有 5 年😂。\n\n“大新闻”结局：\nA 社发布大新闻，宣布破解椭圆曲线，但是推特网友随后发现，以人类现有算力，只需 3000 年+2400万亿度电，即可破解完一个地址。\n\n“大新闻”结局2：\n达里奥发布大新闻，宣布破解椭圆曲线，但是推特网友随后发现，破解一个地址中的 50 BTC（价值 200万美金），大概仅需 420.69 亿美金的算力成本，还有 2 万个地址在排队。\n\n学术结局：\n最终，哈佛、MIT、中国科大的学术路线获得了胜利。出于对密码学先驱中本聪的尊重，他们承诺量子计算技术绝不扩散；绝不会用于比特币中本聪遗产的破解。三家顶尖学府成为了中本聪遗产的守墓人。\n\n“要面子”结局：\n最终由 Google 和 IBM 联合成功研发出量子计算机。它破解完毕中本聪地址之后，他们认为公司面子大于中本聪遗产，仅象征性地拿走 2 个地址中的 100 枚比特币，用来资助密码学论文发表，其他比特币全部送入黑洞地址变相销毁。\n\n民主党结局：\n2028 年，民主党奥索夫赢得了美国大选。2030 年美国军工背景的 Quantinuum 获得了量子计算机竞赛的胜利，他们取得了 100 万比特币的遗产。奥索夫为了中期选举，凭借个人魅力说服了 QNT，于是比特币摇身一变，成功变为所谓“民主党资产”。\n\n这些比特币遗产+川普的国家储备，二合一成立了美国数字红利基金，利空新闻反而被“奥索夫币改”利多盖住。\n\n民主党结局2：\n2028 年，民主党哈里斯赢得了美国大选。随后 Quantinuum 研发成功量子计算机。她的幕僚先论证出了中本聪是美国人，随后按照没有子嗣+美国遗产税规则，让中本聪遗产归入“美国数字红利基金”。\n\n随后任命了政治正确堪称无敌之人，担任这个基金的委员长。所以社区虽然不满，但是不好动口开骂。\n\n矿工幻想结局：\n矿工认为，随着比特币区块奖励不断减半，矿工需要更多激励，于是他们决定使用硬分叉，更新算法+挪用中本聪的遗产。虽然社区分歧极大，但是因为他们算力足够，最后还是获得了足够共识。不过，比特币倒是同时解决了安全预算以及抗量子两大问题\n\n超级大多签联盟结局：\n由顶级矿池、比特币开发者、顶级交易所、顶级 VC 组成了一个史无前例的超大 14/15 抗量子多签，在比特币完成硬分叉升级后，将所有暴露在量子计算风险下的公钥暴露地址中的 BTC 全部转入这个多签中托管。\n\n并且联盟专门为这个多签竞选机制发了 1 个治理代币，但社区发射了 886 个 meme 币。\n\n硬抗结局：\nBIP-360 温和派获胜，比特币通过软分叉完成抗量子升级，而暴露在旧地址中的比特币，大家决定硬扛它的抛压。\n\n但是由于消化的时间足够久，真的被人破解那天，并未带来过于惨烈的下跌，反而靴子落地，解决了比特币最后一个难题。\n\n永久封印结局：\nBIP-361 强硬派获胜，比特币社区最终达成共识，给予所有比特币持有人 5 年的时间，将自己的比特币转移至抗量子地址。五年之后，所有未完成迁移的旧式签名将无法转账。\n\n少部分原教旨主义者先后发行了 4 个分叉币，但是很可惜，都因为没挺过难度调整而停止出块。\n\n沙漏结局：\n比特币社区既不愿意剥夺中本聪 & 早期沉睡者的财产权，也不愿意让量子计算机一次性获得全部遗产。于是，社区达成了一个折中的方案：软分叉后，每个区块最多允许释放 1 枚来自早期 P2PK 地址的比特币。\n\n这样 99% 的早期沉睡者都可以完整地拿回自己的资产，而量子计算机需要 20 年才能拿走中本聪的遗产。\n\n沙漏结局2：\n量子计算机虽然每次只能拿走一枚比特币，但是依然有利可图，经过一番磨合后，量子计算机反而成了新型的比特币矿机。自此，比特币变得更加安全，算力护城河达到史无前例程度。",
+   "author": {
+    "id": "779201879913803776",
+    "screen_name": "0xTodd",
+    "name": "0xTodd"
+   },
+   "replies": 40,
+   "reposts": 14,
+   "likes": 272,
+   "created_at": "Mon Dec 07 06:17:59 +0000 2026",
+   "replying_to": null,
+   "media": {},
+   "reposted_by": null,
+   "lang": "zh"
+  },
+  {
+   "type": "status",
+   "id": "2129822922663711018",
+   "text": "俺琢磨了三天，总结如上😆\n欢迎补充",
+   "author": {
+    "id": "779201879913803776",
+    "screen_name": "0xTodd",
+    "name": "0xTodd"
+   },
+   "replies": 1,
+   "reposts": 0,
+   "likes": 8,
+   "created_at": "Mon Dec 07 06:18:49 +0000 2026",
+   "replying_to": {
+    "screen_name": "0xTodd",
+    "status": "2129822710801047698",
+    "url": "https://x.com/0xTodd/status/2129822710801047698",
+    "profile_url": "https://x.com/0xTodd"
+   },
+   "media": {},
+   "reposted_by": null,
+   "lang": "zh"
+  }
+ ],
+ "cursor": {
+  "top": null,
+  "bottom": "CURSOR_PAGE_2"
+ }
+}

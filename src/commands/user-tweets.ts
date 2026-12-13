@@ -1,8 +1,9 @@
 import type { Command } from 'commander';
+import { canFallBackToFxEmbed, createFxEmbedClient, readWithFxEmbedFallback } from '../cli/fxembed-fallback.js';
 import { parseNonNegativeIntFlag, parsePositiveIntFlag } from '../cli/pagination.js';
 import type { CliContext } from '../cli/shared.js';
 import { normalizeHandle } from '../lib/normalize-handle.js';
-import { TwitterClient } from '../lib/twitter-client.js';
+import { type SearchResult, TwitterClient } from '../lib/twitter-client.js';
 
 export function registerUserTweetsCommand(program: Command, ctx: CliContext): void {
   const formatExample = (cmd: string, desc: string): string =>
@@ -90,48 +91,59 @@ export function registerUserTweetsCommand(program: Command, ctx: CliContext): vo
           console.error(`${ctx.p('warn')}${warning}`);
         }
 
-        if (!cookies.authToken || !cookies.ct0) {
-          ctx.fail(`Missing required credentials`);
-        }
-
-        const client = new TwitterClient({ cookies, timeoutMs, quoteDepth });
-
-        // Look up user ID from username
-        console.error(`${ctx.p('info')}Looking up @${username}...`);
-        const userLookup = await client.getUserIdByUsername(username);
-        if (!userLookup.success || !userLookup.userId) {
-          ctx.fail(`${userLookup.error || `Could not find user @${username}`}`);
-        }
-
-        const displayName = userLookup.name
-          ? `${userLookup.name} (@${userLookup.username})`
-          : `@${userLookup.username}`;
-        console.error(`${ctx.p('info')}Fetching tweets from ${displayName}...`);
-
         const includeRaw = cmdOpts.jsonFull ?? false;
+        const isJson = Boolean(cmdOpts.json || cmdOpts.jsonFull);
         const wantsPaginationOutput = Boolean(cmdOpts.cursor) || maxPages !== undefined || count > pageSize;
-        const result = await client.getUserTweetsPaged(userLookup.userId, count, {
-          includeRaw,
-          maxPages,
-          cursor: cmdOpts.cursor,
-          pageDelayMs,
+
+        const fromX = async (): Promise<SearchResult> => {
+          const client = new TwitterClient({ cookies, timeoutMs, quoteDepth });
+          console.error(`${ctx.p('info')}Looking up @${username}...`);
+          const userLookup = await client.getUserIdByUsername(username);
+          if (!userLookup.success || !userLookup.userId) {
+            return { success: false, error: userLookup.error || `Could not find user @${username}` };
+          }
+          const displayName = userLookup.name
+            ? `${userLookup.name} (@${userLookup.username})`
+            : `@${userLookup.username}`;
+          console.error(`${ctx.p('info')}Fetching tweets from ${displayName}...`);
+          return client.getUserTweetsPaged(userLookup.userId, count, {
+            includeRaw,
+            maxPages,
+            cursor: cmdOpts.cursor,
+            pageDelayMs,
+          });
+        };
+
+        const { result, source, code } = await readWithFxEmbedFallback({
+          ctx,
+          hasCredentials: Boolean(cookies.authToken && cookies.ct0),
+          enabled: canFallBackToFxEmbed(),
+          json: isJson,
+          fromX,
+          fromFxEmbed: () =>
+            createFxEmbedClient({ timeoutMs, quoteDepth }).getUserTweets(username, count, {
+              maxPages,
+              cursor: cmdOpts.cursor,
+              pageDelayMs,
+            }),
         });
 
         if (result.success) {
-          const isJson = Boolean(cmdOpts.json || cmdOpts.jsonFull);
           ctx.printTweetsResult(result, {
             json: isJson,
             usePagination: wantsPaginationOutput,
             emptyMessage: `No tweets found for @${username}.`,
+            meta: { source },
           });
 
-          // Show pagination hint if there's more
-          if (result.nextCursor && !cmdOpts.json && !cmdOpts.jsonFull) {
+          if (result.nextCursor && !isJson) {
             console.error(`${ctx.p('info')}More tweets available. Use --cursor "${result.nextCursor}" to continue.`);
           }
         } else {
           ctx.failWithTweets(`Failed to fetch tweets: ${result.error}`, result, {
             usePagination: wantsPaginationOutput,
+            code,
+            meta: { source },
           });
         }
       },

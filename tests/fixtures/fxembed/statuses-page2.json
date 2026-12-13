@@ -1,0 +1,396 @@
+{
+ "code": 200,
+ "results": [
+  {
+   "type": "status",
+   "id": "2129483491255726380",
+   "text": "是的，沙漏机制我觉得是最好的\n\n比特币先软分叉，升级抗量子算法。\n\n随后从那种公钥被泄露的地址（中本聪遗产，Taproot 地址）里转出的币，每个区块只允许 1-2 枚。\n\n这样 99.9% 的散户，大户都不受影响。如果中本聪复活的话，他有个 10-20 年的时间，也能慢慢把他的币全都转走。\n\n量子计算机的获胜者（如果愿意放下身段破解地话）也能够拿到一点点奖励。",
+   "author": {
+    "id": "779201879913803776",
+    "screen_name": "0xTodd",
+    "name": "0xTodd"
+   },
+   "replies": 41,
+   "reposts": 8,
+   "likes": 66,
+   "created_at": "Sun Dec 06 07:50:02 +0000 2026",
+   "replying_to": null,
+   "quote": {
+    "type": "status",
+    "id": "2129178185094889771",
+    "text": "矿工想回收币\nholder想冻结币\n没币的想破解币\n都妖魔化了 \n我听到最合理的方案是：给一个宽限期，宽限期过后不转移的老地址，每年限制转出一个百分比（这个抛压对整体影响不大）\n\n既不破坏比特币的财产自由共识，也不受椭圆曲线被破解的拖累，我站在这一边\n\n目前来看这个撕裂的共识不可能达成一致\n分叉也是可能的，继续再创辉煌",
+    "author": {
+     "id": "4485270554",
+     "screen_name": "babybabyup",
+     "name": "Mikey"
+    },
+    "replies": 14,
+    "reposts": 3,
+    "likes": 57,
+    "created_at": "Sat Dec 05 11:36:52 +0000 2026",
+    "replying_to": null,
+    "quote": {
+     "type": "tombstone",
+     "id": "2129098911608381939"
+    },
+    "media": {},
+    "reposted_by": null,
+    "lang": "zh"
+   },
+   "media": {},
+   "reposted_by": null,
+   "lang": "zh"
+  },
+  {
+   "type": "status",
+   "id": "2129096023977164803",
+   "text": "A 社 O 社内部 AI 就不能研究研究以下课题？诸如：\n\n怎么不开刀恢复近视？\n如何永久免疫鼻炎？\n怎么设计药物解决脱发、肥胖？\n如何清除血管垃圾？\n乃至如何让瘫者复起，盲者复明，聋者复聪，哑者复语？\n\n这样的话，民众没人反对 AI\n只会觉得日子越来越好\n\n结果这些 AI 公司天天搁这儿破解密码学基石，研究 P=NP、P=BQP、RSA、格密码到底有没有问题？\n\n老百姓既看不懂，又容易以讹传讹，最后狠狠恐慌，抵制 AI",
+   "author": {
+    "id": "779201879913803776",
+    "screen_name": "0xTodd",
+    "name": "0xTodd"
+   },
+   "replies": 74,
+   "reposts": 12,
+   "likes": 447,
+   "created_at": "Sat Dec 05 06:10:23 +0000 2026",
+   "replying_to": null,
+   "media": {},
+   "reposted_by": null,
+   "lang": "zh"
+  },
+  {
+   "type": "status",
+   "id": "2128762661416632642",
+   "text": "这是好事儿，比特币社区会在明年 1 月争取得出一个最终的抗量子签名方案\n\n比特币开发者们，过去一贯就是非常保守➕追求完美：既希望这是个软分叉，又希望体面地处理中本聪遗产，还想不影响性能。\n\n我觉得面对现在这种压力局面，适当做出一点让步，社区是可以理解的",
+   "author": {
+    "id": "779201879913803776",
+    "screen_name": "0xTodd",
+    "name": "0xTodd"
+   },
+   "replies": 16,
+   "reposts": 1,
+   "likes": 47,
+   "created_at": "Fri Dec 04 08:05:43 +0000 2026",
+   "replying_to": null,
+   "quote": {
+    "type": "status",
+    "id": "2128598941738709310",
+    "text": "We are making the availability of post-quantum signatures in Bitcoin our top priority.\n\nWork on this has been going on for some time: there are draft BIPs for post-quantum signatures, and upgrade paths have been discussed extensively, giving us a solid foundation from which to advance quickly.\n\nRecent events, including the discoveries referred to by the US government on December 2nd, raise the priority of this work and accelerate its timeline. We are not aware of any concrete attacks, and have no non-public information, but feel the time to act is now.\n\nWe intend to draft a set of proposals by the end of January 2027 for transacting safely on Bitcoin without relying solely on elliptic curve cryptography. They will include a post-quantum signature scheme, its integration into Bitcoin Script, and at least one new output type. These proposed changes will be reviewed in public and their adoption will depend on Bitcoin’s users like any other proposal.\n\nWe sign as individuals and do not speak for any organizations or projects.\n\nAntoine Poinsot (@darosior), Cory Fields, Greg Sanders (@theinstagibbs), Jonas Nick (@n1ckler), Matt Corallo (@TheBlueMatt), Michael Ford (@fanquake), Murch (@murchandamus), Pieter Wuille, and Tim Ruffing (@real_or_random)",
+    "author": {
+     "id": "256755545",
+     "screen_name": "TheBlueMatt",
+     "name": "Matt Corallo 🟠"
+    },
+    "replies": 609,
+    "reposts": 2059,
+    "likes": 11819,
+    "created_at": "Thu Dec 03 21:15:09 +0000 2026",
+    "replying_to": null,
+    "media": {},
+    "reposted_by": null,
+    "lang": "en"
+   },
+   "media": {},
+   "reposted_by": null,
+   "lang": "zh"
+  },
+  {
+   "type": "status",
+   "id": "2128451136806162769",
+   "text": "我有八成把握判断，整个“比特币被破解”是个乌龙。\n\n我心中的剧本大概是这样的：\n\nAI 产生了带隐蔽幻觉的结论→没有人有足够能力验证→先发个号召总没错\n\n首先，虽然现在的 AI 很聪明，但是也依然有幻觉。那些 O 社、A 社内部没公开的 AI，顶多是限制少点，智商上也就领先 3 个月，不会有太大差距。\n\n很有可能 AI 在幻觉的情况下，给出了一个很隐秘、难以证伪的结论，那么 AI 公司赶紧呈递给政府。\n\n可能和那个 25 万页的黎曼猜想证明类似，谁也没工夫、甚至没有能力，去解读这份报告。\n\n你要说数学家，圈子大一些、人数多一些；密码学家真的太少了。\n\n所以说，政府部门先号召大家准备这抗量子，这看起来没有任何问题。\n\n就好像有个人提醒你换季了，要注意感冒一样，无比政治正确。这个本身不太确凿。\n\n这也是为什么 V 神发帖抨击，说为什么大家都遮遮掩掩、不愿意开诚布公。因为他们自己对这事儿也没把握呀，所以只能含糊其辞，但是又觉得号召是没错的。\n\nAI 公司跟着联合署名，则是 AI 公司有“搞个大新闻”的一贯传统。\n\n同样，Cloudflare CEO，他是干法学起家的，当过几年法学教授，虽然后面创立了 Cloudflare，涉及服务器、安全领域，对架构这块肯定是有基础概念的，比一般的文科生要强很多。\n\n但他毕竟是 CEO，不是 CTO，更不可能在一线从事开发，所以虽然你可以说他是硅谷大佬、佬中佬，却不能说他是密码学大佬。\n\n所以就算他真的匆匆看到了 AI 破解椭圆曲线的相关论文，我觉得他既来不及验证，也无法真正理解。\n\n反而 Cloudflare 现在专门就在销售后量子时代的安全这个 idea，这是他们的一个产品，那他含糊其辞地喊这么两句，这不是很正常吗？\n\n这是人之常情。\n\n而且更重要的：AI 破解 RSA ≠ AI 破解椭圆曲线 ≠ 量子计算机实现。\n\n现在好多人把这三个混为一谈，这是目前最大的烟雾弹。导致整个对话东一榔头，西一棒子。\n\n人家正说这个椭圆曲线的可能风险，他突然说会把中本聪的币全都偷了，这完全是南辕北辙了。\n\n前几天谣传的是 AI 破解 RSA\n\n然而，今天大家论证比特币暴跌的理由是 AI 破解椭圆曲线。\n\n（这事，目前没有任何人证实，都是捕风捉影，甚至马斯克还有反向证实，说比特币现在是安全的）\n\n短期来看，比特币没有任何问题；中期来看，对于比特币最大的风险还是量子计算。\n\n当然，比特币对抗量子，也有比较成熟的解决方案。比如 Blockstream 的 Lamport 的方案，就是个硬分叉的事儿。\n\n如果量子计算真的实现了，那这个硬分叉，我觉得推动起来难度适中吧。\n\n但是现在有了 AI 的加持，我依然不认为量子计算能在这几年快速取得突破。\n\n因此中本聪的币距离流向市场，没有个两年是看不到的。\n\n而且，甚至我觉得，中本聪的币，它就注定永远不会砸向市场。\n\n因为目前来看，这些顶级的算力还是掌握在 Google、亚马逊这种有头有脸的巨头手里，他们不会去掘中本聪坟墓，拿走陪葬品。\n\n而现在，加密货币最大的敌人（金将军）还处于假求职、假招聘的原始阶段，他手里不可能有破解这些加密曲线的算力。\n\n至于 BIP-360 的开发者把币全卖了，这再正常不过了。开发者炒币，没见过哪个开发者炒币赚大钱的，亏的反而比较多。\n\n就像好多 BN 的早期员工把 BNB 都卖了是一样的：自己身处局中，反而更容易放大恐惧\n\n当然了，退 100 万步讲，以上所有最坏的情况都发生了。\n\n我几乎所有的财富都是在加密货币上赚的，我现在依然有超过 40% 的财富是比特币 $BTC ，我肯定是要拿住的，死了算了。\n\n就像老猫说的，AI 破解就是现在比特币最大的难关。而比特币如果能扛过、渡过这个难关，会更加证明它的含金量与价值。\n\n就像小说里那种主角要渡的雷劫一样，虽然凶险无比，但是一旦渡过去，将是一马平川。\n\n我依然相信，明天太阳会正常升起。",
+   "author": {
+    "id": "779201879913803776",
+    "screen_name": "0xTodd",
+    "name": "0xTodd"
+   },
+   "replies": 31,
+   "reposts": 14,
+   "likes": 157,
+   "created_at": "Thu Dec 03 11:27:50 +0000 2026",
+   "replying_to": null,
+   "media": {
+    "all": [
+     {
+      "type": "photo",
+      "id": "2128448756282777600",
+      "url": "https://pbs.twimg.com/media/HYnE3ejbYAA9rJ9.jpg?name=orig",
+      "width": 1481,
+      "height": 1071
+     },
+     {
+      "type": "photo",
+      "id": "2128448930711248896",
+      "url": "https://pbs.twimg.com/media/HYnFBoWaoAAhQ3v.jpg?name=orig",
+      "width": 1484,
+      "height": 713
+     },
+     {
+      "type": "photo",
+      "id": "2128449163369295872",
+      "url": "https://pbs.twimg.com/media/HYnFPLEasAAMsK3.jpg?name=orig",
+      "width": 1006,
+      "height": 853
+     },
+     {
+      "type": "photo",
+      "id": "2128449442697342976",
+      "url": "https://pbs.twimg.com/media/HYnFfbpacAAFH2c.jpg?name=orig",
+      "width": 973,
+      "height": 1174
+     }
+    ]
+   },
+   "reposted_by": null,
+   "lang": "zh"
+  },
+  {
+   "type": "status",
+   "id": "2127959265797448167",
+   "text": "这个在颅内回测还行。\n\n倘若实操的话，如果这个公司和你的价值观不符（比如你觉得它邪恶），绝大部分人是拿不住的。\n\n随便一个小 Fud 就被洗下车了\n\n除非说，这个标的只有一家，没有其他选择，否则还是应该优先选能长期持有的那种",
+   "author": {
+    "id": "779201879913803776",
+    "screen_name": "0xTodd",
+    "name": "0xTodd"
+   },
+   "replies": 9,
+   "reposts": 0,
+   "likes": 13,
+   "created_at": "Wed Dec 02 02:53:19 +0000 2026",
+   "replying_to": null,
+   "quote": {
+    "type": "status",
+    "id": "2127659413255459196",
+    "text": "A/ 在某个坐标系里是一家邪恶的公司，由此推断 $ANT 没有投资价值😅\n\n第一个要做的不应该是看这个坐标系里邪恶标的历史回报如何吗\n\n比如这个坐标系里美国是不是邪恶的，BTC 是不是邪恶的，这个坐标系里正义的标的历史回报比这些邪恶标的更好吗？🥳",
+    "author": {
+     "id": "3255332946",
+     "screen_name": "NintendoDoomed",
+     "name": "妙蛙种子 | CapitalismLab"
+    },
+    "replies": 3,
+    "reposts": 0,
+    "likes": 21,
+    "created_at": "Tue Dec 01 07:01:48 +0000 2026",
+    "replying_to": null,
+    "media": {},
+    "reposted_by": null,
+    "lang": "zh"
+   },
+   "media": {},
+   "reposted_by": null,
+   "lang": "zh"
+  },
+  {
+   "type": "status",
+   "id": "2127957243807306047",
+   "text": "这个人统计了从 2000 年开始，每月定投 $1,000 到黄金和巴菲特的伯克希尔，发现直到今天两者价值居然相差无几。\n\n我粗略估算了一下，确实大致如此，这个比较出乎我的印象。\n\n不过细想一下也合理，这类 portfolio 对比的结论，对起点和终点高度敏感。\n\n以这个为例，最早期 5 年买入的早期筹码，会占到整个 26 年最终净值的一半左右。\n\n巴菲特最牛逼的是 08 年金融危机之后的几年，但是再后来的科技股他参与得不深。\n\n黄金最牛逼的是这两年，各国央行疯狂买入，川普胜选美元走弱开始。\n\n如果3年前，巴菲特自然远超黄金\n\n如果1年前，黄金又远超巴菲特",
+   "author": {
+    "id": "779201879913803776",
+    "screen_name": "0xTodd",
+    "name": "0xTodd"
+   },
+   "replies": 9,
+   "reposts": 0,
+   "likes": 21,
+   "created_at": "Wed Dec 02 02:45:17 +0000 2026",
+   "replying_to": null,
+   "quote": {
+    "type": "status",
+    "id": "2127449350666129412",
+    "text": "\"Gold has no utility.\" – Warren Buffett\n$1,000 a month in each since 2000. Watch who wins.",
+    "author": {
+     "id": "2079596551609987072",
+     "screen_name": "GLBinvestor",
+     "name": "Global Investor"
+    },
+    "replies": 309,
+    "reposts": 392,
+    "likes": 3776,
+    "created_at": "Mon Nov 30 17:07:05 +0000 2026",
+    "replying_to": null,
+    "media": {
+     "all": [
+      {
+       "id": "2127449055601053696",
+       "url": "https://video.twimg.com/amplify_video/2127449055601053696/vid/avc1/894x1044/oJD-d7O3UtDK5vcy.mp4?tag=29",
+       "thumbnail_url": "https://pbs.twimg.com/amplify_video_thumb/2127449055601053696/img/OEBLY5FouaJMhM1c.jpg",
+       "duration": 58.033,
+       "width": 894,
+       "height": 1044,
+       "format": "video/mp4",
+       "type": "video",
+       "formats": [
+        {
+         "url": "https://video.twimg.com/amplify_video/2127449055601053696/pl/OU3k-2FwXDoMIrCw.m3u8?tag=29&v=cfc",
+         "container": "m3u8"
+        },
+        {
+         "url": "https://video.twimg.com/amplify_video/2127449055601053696/vid/avc1/320x372/i5wVde5tnnQLk-Nq.mp4?tag=29",
+         "bitrate": 632000,
+         "container": "mp4",
+         "codec": "h264"
+        },
+        {
+         "url": "https://video.twimg.com/amplify_video/2127449055601053696/vid/avc1/480x560/d2rNzQMeZCEi7yBi.mp4?tag=29",
+         "bitrate": 950000,
+         "container": "mp4",
+         "codec": "h264"
+        },
+        {
+         "url": "https://video.twimg.com/amplify_video/2127449055601053696/vid/avc1/720x840/ont2hMz8_EzT7zZ8.mp4?tag=29",
+         "bitrate": 2176000,
+         "container": "mp4",
+         "codec": "h264"
+        },
+        {
+         "url": "https://video.twimg.com/amplify_video/2127449055601053696/vid/avc1/894x1044/oJD-d7O3UtDK5vcy.mp4?tag=29",
+         "bitrate": 10368000,
+         "container": "mp4",
+         "codec": "h264"
+        }
+       ],
+       "publisher": null
+      }
+     ]
+    },
+    "reposted_by": null,
+    "lang": "en"
+   },
+   "media": {},
+   "reposted_by": null,
+   "lang": "zh"
+  },
+  {
+   "type": "status",
+   "id": "2127619782086431124",
+   "text": "整整 9 年前 $BTC 第一次达到了 10000 美金。\n\n说实话，那时候比特币比现在危险多了。\n\n2017 年 11 月，SegWit2x 宣告失败，一部分 BCH 矿工集团疯狂扬言 BCH 要取代比特币，甚至发起了粉尘攻击。\n\n1 BCH 巅峰汇率= 0.4 BTC，那才是比特币的生死存亡之时。\n\n随后，12 月初比特币飙到 1w 美金，很快月底到了 2w，彻底粉碎了 BCH 矿工集团的期冀。\n\n如今，不要说 P=NP 未必真的得到证实，或者它其实是一个超级超级大的常数。\n\n退一百亿步来说，就算加密算法真的有问题，比特币也有早就准备好的解决方案，谈不上危险。",
+   "author": {
+    "id": "779201879913803776",
+    "screen_name": "0xTodd",
+    "name": "0xTodd"
+   },
+   "replies": 15,
+   "reposts": 4,
+   "likes": 56,
+   "created_at": "Tue Dec 01 04:24:19 +0000 2026",
+   "replying_to": null,
+   "quote": {
+    "type": "status",
+    "id": "2126986362695876657",
+    "text": "FUN FACT: Exactly 9 years ago today, Bitcoin hit $10,000 for the first time in history.",
+    "author": {
+     "id": "1387497871751196672",
+     "screen_name": "WatcherGuru",
+     "name": "Watcher Guru"
+    },
+    "replies": 433,
+    "reposts": 431,
+    "likes": 6840,
+    "created_at": "Sun Nov 29 10:27:21 +0000 2026",
+    "replying_to": null,
+    "media": {},
+    "reposted_by": null,
+    "lang": "en"
+   },
+   "media": {},
+   "reposted_by": null,
+   "lang": "zh"
+  },
+  {
+   "type": "status",
+   "id": "2127349629373341762",
+   "text": "现在终于明白反向污染 AI 语料库的重要性了🤣\n\n现在迎面向你走来的是：\n\n中国福布斯排行榜第三名  梁武峰",
+   "author": {
+    "id": "779201879913803776",
+    "screen_name": "0xTodd",
+    "name": "0xTodd"
+   },
+   "replies": 106,
+   "reposts": 43,
+   "likes": 1409,
+   "created_at": "Mon Nov 30 10:30:50 +0000 2026",
+   "replying_to": null,
+   "media": {
+    "all": [
+     {
+      "type": "photo",
+      "id": "2127349620963692544",
+      "url": "https://pbs.twimg.com/media/HYXdNYaaUAAtWju.jpg?name=orig",
+      "width": 863,
+      "height": 1478
+     }
+    ]
+   },
+   "reposted_by": null,
+   "lang": "zh"
+  },
+  {
+   "type": "status",
+   "id": "2127349915378655592",
+   "text": "不是 PS 的\n是真的 😂\n传送门在此\nhttps://m.163.com/dy/article/LCOQL731055651K9.html?spss=adap_pc",
+   "author": {
+    "id": "779201879913803776",
+    "screen_name": "0xTodd",
+    "name": "0xTodd"
+   },
+   "replies": 12,
+   "reposts": 0,
+   "likes": 196,
+   "created_at": "Mon Nov 30 10:31:58 +0000 2026",
+   "replying_to": {
+    "screen_name": "0xTodd",
+    "status": "2127349629373341762",
+    "url": "https://x.com/0xTodd/status/2127349629373341762",
+    "profile_url": "https://x.com/0xTodd"
+   },
+   "media": {},
+   "reposted_by": null,
+   "lang": "zh"
+  },
+  {
+   "type": "status",
+   "id": "2127616958267040061",
+   "text": "很多人误认为网易官方发\n这是网易上面的自媒体，某个小编弄的\n不过，这不妨碍这图太好笑了\nhttps://x.com/xiaotongir/status/2127587699666346018?a=UTxS7BmJLbdEPsV6Sg0&s=20",
+   "author": {
+    "id": "779201879913803776",
+    "screen_name": "0xTodd",
+    "name": "0xTodd"
+   },
+   "replies": 0,
+   "reposts": 0,
+   "likes": 119,
+   "created_at": "Tue Dec 01 04:13:06 +0000 2026",
+   "replying_to": {
+    "screen_name": "0xTodd",
+    "status": "2127349915378655592",
+    "url": "https://x.com/0xTodd/status/2127349915378655592",
+    "profile_url": "https://x.com/0xTodd"
+   },
+   "quote": {
+    "type": "status",
+    "id": "2127587699666346018",
+    "text": "@Feng648717 @0xTodd 网易号，本质自媒体",
+    "author": {
+     "id": "1557392660188434432",
+     "screen_name": "xiaotongir",
+     "name": "桐"
+    },
+    "replies": 0,
+    "reposts": 0,
+    "likes": 17,
+    "created_at": "Tue Dec 01 02:16:50 +0000 2026",
+    "replying_to": null,
+    "media": {},
+    "reposted_by": null,
+    "lang": "zh"
+   },
+   "media": {},
+   "reposted_by": null,
+   "lang": "zh"
+  }
+ ],
+ "cursor": {
+  "top": null,
+  "bottom": null
+ }
+}
