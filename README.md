@@ -61,6 +61,7 @@ xbird 1234567890123456789 --json
 xbird search "from:example" -n 10
 xbird home --following -n 20
 xbird user-tweets @example -n 20
+xbird user-tweets @example --since 24h --exclude-replies --exclude-retweets --json
 
 # Read a conversation with bounded pagination
 xbird replies 1234567890123456789 --max-pages 3

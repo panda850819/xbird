@@ -69,6 +69,7 @@ xbird replies <tweet-id-or-url> --max-pages 3 --json
 xbird search "<X search query>" -n 20 --json
 xbird mentions -n 20 --json
 xbird user-tweets @handle -n 20 --json
+xbird user-tweets @handle --since 24h --exclude-replies --exclude-retweets --json   # meta.window.complete: whole window read?
 xbird home --following -n 20 --json
 
 # Organize

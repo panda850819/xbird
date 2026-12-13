@@ -14,6 +14,8 @@ export type CursorPaginationResult<T> =
       success: true;
       items: T[];
       nextCursor?: string;
+      /** Set only with `stopWhen`: the source returned the cursor it was given. */
+      stalled?: boolean;
     }
   | {
       success: false;
@@ -28,6 +30,8 @@ export async function paginateCursor<T>(opts: {
   pageDelayMs?: number;
   sleep: (ms: number) => Promise<void>;
   getKey: (item: T) => string;
+  /** Checked on every item read so far after each page; true stops with the page cursor kept. */
+  stopWhen?: (items: T[]) => boolean;
   fetchPage: (cursor?: string) => Promise<CursorPage<T>>;
 }): Promise<CursorPaginationResult<T>> {
   const { maxPages, pageDelayMs = 1000 } = opts;
@@ -60,8 +64,15 @@ export async function paginateCursor<T>(opts: {
     }
 
     const pageCursor = page.cursor;
+    if (opts.stopWhen && pageCursor && pageCursor === cursor) {
+      return { success: true, items, nextCursor: pageCursor, stalled: true };
+    }
     if (!pageCursor || pageCursor === cursor) {
       return { success: true, items, nextCursor: undefined };
+    }
+
+    if (opts.stopWhen?.(items)) {
+      return { success: true, items, nextCursor: pageCursor };
     }
 
     if (maxPages !== undefined && pagesFetched >= maxPages) {

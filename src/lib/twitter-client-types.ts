@@ -289,6 +289,8 @@ export type SearchResult =
       tweets: TweetData[];
       /** Cursor for fetching the next page of results */
       nextCursor?: string;
+      /** The source handed back the cursor it was given, so paging could not advance. */
+      stalled?: boolean;
     }
   | {
       success: false;
