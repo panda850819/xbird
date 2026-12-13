@@ -409,7 +409,7 @@ describe.each(['x', 'fxembed'] as const)('user-tweets --since via %s', (source) 
   it.each([
     ['with', WINDOW_FLAGS],
     ['without', ['--since', SINCE]],
-  ])('reports count when an explicit -n cuts the last page short, %s the exclude flags', async (_label, flags) => {
+  ])('keeps the page that reaches an explicit -n whole and reports count, %s the exclude flags', async (_label, flags) => {
     stubFetch({
       pages: [
         {
@@ -424,9 +424,43 @@ describe.each(['x', 'fxembed'] as const)('user-tweets --since via %s', (source) 
 
     const out = await runUserTweets([...flags, '-n', '2'], source);
 
-    expect(out.ids).toEqual(['210', '209']);
+    expect(out.ids).toEqual(['210', '209', '207']);
     expect(out.nextCursor).toBeUndefined();
     expect(out.meta?.window).toMatchObject({ complete: false, stopReason: 'count' });
+  });
+
+  it.each([
+    20, 22,
+  ])('resumes from nextCursor after count with nothing skipped, %i posts a page plus an old pin', async (pageSize) => {
+    const STEP_MS = 15 * 60_000;
+    const posts: Post[] = [];
+    for (let i = 0; i < 9 * 96; i += 1) {
+      const at = SINCE_MS + 7 * 86_400_000 - 60_000 - i * STEP_MS;
+      posts.push({ id: String(1_000_000 - i), at: new Date(at).toISOString() });
+    }
+    const pages = [];
+    for (let start = 0; start < posts.length; start += pageSize) {
+      const next = start + pageSize < posts.length ? `C${start + pageSize}` : undefined;
+      pages.push({ posts: posts.slice(start, start + pageSize), cursor: next });
+    }
+    stubFetch({ pin: PIN_OLD, pages });
+    const inWindow = posts.filter((p) => Date.parse(p.at) >= SINCE_MS).map((p) => p.id);
+
+    const read = new Set<string>();
+    const stops: string[] = [];
+    let cursor: string | undefined;
+    do {
+      const out = await runUserTweets([...WINDOW_FLAGS, ...(cursor ? ['--cursor', cursor] : [])], source);
+      for (const id of out.ids) {
+        read.add(id);
+      }
+      stops.push(out.meta?.window?.stopReason ?? 'none');
+      cursor = out.meta?.window?.stopReason === 'count' ? out.nextCursor : undefined;
+    } while (cursor);
+
+    expect(inWindow).toHaveLength(672);
+    expect(stops).toEqual(['count', 'count', 'count', 'reached-since']);
+    expect([...read].sort()).toEqual([...inWindow].sort());
   });
 
   it('adds no window or dropped meta without the new flags', async () => {

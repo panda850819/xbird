@@ -80,7 +80,11 @@ export type FxEmbedPagingOptions = {
 };
 
 export type FxEmbedUserTweetsOptions = FxEmbedPagingOptions & {
-  /** Checked on every tweet read so far after each page; true stops paging and keeps the cursor. */
+  /**
+   * Checked on every tweet read so far after each page; true stops paging and keeps the cursor.
+   * When set, `limit` is checked between pages: the page that reaches it is kept whole,
+   * so `nextCursor` resumes with nothing skipped.
+   */
   stopWhen?: (tweets: TweetData[]) => boolean;
 };
 
@@ -238,13 +242,14 @@ export class FxEmbedClient {
   async getUserTweets(handle: string, limit: number, options: FxEmbedUserTweetsOptions = {}): Promise<SearchResult> {
     const pageSize = 20;
     const maxPages = options.maxPages ?? Math.max(1, Math.ceil(limit / pageSize));
+    const { stopWhen } = options;
     const result = await paginateCursor<TweetData>({
       cursor: options.cursor,
       maxPages,
       pageDelayMs: options.pageDelayMs,
       sleep: this.sleep,
       getKey: (tweet) => tweet.id,
-      stopWhen: options.stopWhen,
+      stopWhen: stopWhen && ((tweets) => tweets.length >= limit || stopWhen(tweets)),
       fetchPage: async (cursor) => {
         const query = new URLSearchParams({ count: String(pageSize) });
         if (cursor) {
@@ -260,7 +265,7 @@ export class FxEmbedClient {
     if (result.success) {
       return {
         success: true,
-        tweets: result.items.slice(0, limit),
+        tweets: stopWhen ? result.items : result.items.slice(0, limit),
         nextCursor: result.nextCursor,
         ...(result.stalled ? { stalled: true } : {}),
       };

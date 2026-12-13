@@ -24,7 +24,7 @@ export function registerUserTweetsCommand(program: Command, ctx: CliContext): vo
     .option('--cursor <string>', 'Resume pagination from a cursor')
     .option(
       '--since <time>',
-      'Page back until past this time and keep only posts at or after it (ISO 8601, epoch s/ms, or 30m/24h/7d); -n then defaults to 200',
+      'Page back until past this time and keep only posts at or after it (ISO 8601, epoch s/ms, or 30m/24h/7d); -n then defaults to 200 and stops at the end of the page that reaches it',
     )
     .option('--exclude-replies', 'Drop replies')
     .option('--exclude-retweets', 'Drop reposts')
