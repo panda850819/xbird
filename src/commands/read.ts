@@ -1,8 +1,7 @@
 import type { Command } from 'commander';
-import { isFxEmbedFallbackEnabled, readWithFxEmbedFallback } from '../cli/fxembed-fallback.js';
+import { canFallBackToFxEmbed, createFxEmbedClient, readWithFxEmbedFallback } from '../cli/fxembed-fallback.js';
 import { parsePaginationFlags } from '../cli/pagination.js';
 import type { CliContext } from '../cli/shared.js';
-import { FxEmbedClient } from '../lib/fxembed-client.js';
 import { formatStatsLine } from '../lib/output.js';
 import { TwitterClient } from '../lib/twitter-client.js';
 
@@ -28,13 +27,13 @@ export function registerReadCommands(program: Command, ctx: CliContext): void {
 
       const includeRaw = cmdOpts.jsonFull ?? false;
       const json = Boolean(cmdOpts.json || cmdOpts.jsonFull);
-      const { result, source } = await readWithFxEmbedFallback({
+      const { result, source, code } = await readWithFxEmbedFallback({
         ctx,
         hasCredentials: Boolean(cookies.authToken && cookies.ct0),
-        enabled: isFxEmbedFallbackEnabled(),
+        enabled: canFallBackToFxEmbed(tweetId),
         json,
         fromX: () => new TwitterClient({ cookies, timeoutMs, quoteDepth }).getTweet(tweetId, { includeRaw }),
-        fromFxEmbed: () => new FxEmbedClient({ timeoutMs, quoteDepth }).getTweet(tweetId),
+        fromFxEmbed: () => createFxEmbedClient({ timeoutMs, quoteDepth }).getTweet(tweetId),
       });
 
       if (result.success && result.tweet) {
@@ -45,7 +44,7 @@ export function registerReadCommands(program: Command, ctx: CliContext): void {
           console.log(formatStatsLine(result.tweet, ctx.getOutput()));
         }
       } else {
-        ctx.fail(`Failed to read tweet: ${result.error}`, { meta: { source } });
+        ctx.fail(`Failed to read tweet: ${result.error}`, { code, meta: { source } });
       }
     });
 
@@ -92,10 +91,10 @@ export function registerReadCommands(program: Command, ctx: CliContext): void {
         const paging = pagination.usePagination
           ? { maxPages: pagination.maxPages, cursor: pagination.cursor, pageDelayMs: pagination.pageDelayMs }
           : {};
-        const { result, source } = await readWithFxEmbedFallback({
+        const { result, source, code } = await readWithFxEmbedFallback({
           ctx,
           hasCredentials: Boolean(cookies.authToken && cookies.ct0),
-          enabled: isFxEmbedFallbackEnabled(),
+          enabled: canFallBackToFxEmbed(tweetId),
           json: isJson,
           fromX: () => {
             const client = new TwitterClient({ cookies, timeoutMs, quoteDepth });
@@ -103,12 +102,13 @@ export function registerReadCommands(program: Command, ctx: CliContext): void {
               ? client.getRepliesPaged(tweetId, { includeRaw, ...paging })
               : client.getReplies(tweetId, { includeRaw });
           },
-          fromFxEmbed: () => new FxEmbedClient({ timeoutMs, quoteDepth }).getReplies(tweetId, paging),
+          fromFxEmbed: () => createFxEmbedClient({ timeoutMs, quoteDepth }).getReplies(tweetId, paging),
         });
 
         if (!result.success) {
           ctx.failWithTweets(`Failed to fetch replies: ${result.error}`, result, {
             usePagination: pagination.usePagination,
+            code,
             meta: { source },
           });
         }
@@ -168,10 +168,10 @@ export function registerReadCommands(program: Command, ctx: CliContext): void {
         const paging = pagination.usePagination
           ? { maxPages: pagination.maxPages, cursor: pagination.cursor, pageDelayMs: pagination.pageDelayMs }
           : {};
-        const { result, source } = await readWithFxEmbedFallback({
+        const { result, source, code } = await readWithFxEmbedFallback({
           ctx,
           hasCredentials: Boolean(cookies.authToken && cookies.ct0),
-          enabled: isFxEmbedFallbackEnabled(),
+          enabled: canFallBackToFxEmbed(tweetId),
           json: isJson,
           fromX: () => {
             const client = new TwitterClient({ cookies, timeoutMs, quoteDepth });
@@ -179,12 +179,13 @@ export function registerReadCommands(program: Command, ctx: CliContext): void {
               ? client.getThreadPaged(tweetId, { includeRaw, ...paging })
               : client.getThread(tweetId, { includeRaw });
           },
-          fromFxEmbed: () => new FxEmbedClient({ timeoutMs, quoteDepth }).getThread(tweetId, paging),
+          fromFxEmbed: () => createFxEmbedClient({ timeoutMs, quoteDepth }).getThread(tweetId, paging),
         });
 
         if (!result.success) {
           ctx.failWithTweets(`Failed to fetch thread: ${result.error}`, result, {
             usePagination: pagination.usePagination,
+            code,
             meta: { source },
           });
         }

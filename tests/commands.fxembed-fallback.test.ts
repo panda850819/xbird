@@ -1,12 +1,12 @@
 import { Command } from 'commander';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { shouldFallBackToFxEmbed } from '../src/cli/fxembed-fallback.js';
+import { fxEmbedRetryBudgetMs, shouldFallBackToFxEmbed } from '../src/cli/fxembed-fallback.js';
 import type { CliContext } from '../src/cli/shared.js';
 import { registerReadCommands } from '../src/commands/read.js';
 import { registerUserTweetsCommand } from '../src/commands/user-tweets.js';
 import type { CliErrorCode, CliResultMeta } from '../src/lib/cli-contract.js';
 import { exitCodeForError } from '../src/lib/cli-contract.js';
-import { FxEmbedClient } from '../src/lib/fxembed-client.js';
+import { FXEMBED_DEFAULT_RETRY_BUDGET_MS, FxEmbedClient } from '../src/lib/fxembed-client.js';
 import { TwitterClient } from '../src/lib/twitter-client.js';
 import type { TweetData } from '../src/lib/twitter-client-types.js';
 
@@ -17,7 +17,12 @@ const NOT_FOUND = 'Tweet not found in response';
 
 const tweet = (id: string): TweetData => ({ id, text: `t${id}`, author: { username: 'a', name: 'A' } });
 
-type Captured = { json: Array<{ data: unknown; meta?: CliResultMeta }>; failures: string[]; stderr: string[] };
+type Captured = {
+  json: Array<{ data: unknown; meta?: CliResultMeta }>;
+  failures: string[];
+  codes: Array<CliErrorCode | undefined>;
+  stderr: string[];
+};
 
 function createContext(captured: Captured, cookies = { authToken: 'auth', ct0: 'ct0' }): CliContext {
   return {
@@ -42,11 +47,18 @@ function createContext(captured: Captured, cookies = { authToken: 'auth', ct0: '
     },
     fail: (message: string, options: { code?: CliErrorCode; meta?: CliResultMeta } = {}): never => {
       captured.failures.push(message);
+      captured.codes.push(options.code);
       return process.exit(exitCodeForError(message, options.code));
     },
-    failWithTweets: (message: string): never => {
+    failWithTweets: (
+      message: string,
+      result: { tweets?: TweetData[] },
+      options: { code?: CliErrorCode } = {},
+    ): never => {
+      const code = (result.tweets?.length ?? 0) > 0 ? 'PARTIAL_RESULT' : options.code;
       captured.failures.push(message);
-      return process.exit(exitCodeForError(message));
+      captured.codes.push(code);
+      return process.exit(exitCodeForError(message, code));
     },
   } as unknown as CliContext;
 }
@@ -75,7 +87,7 @@ describe('FxEmbed read fallback', () => {
   let captured: Captured;
 
   beforeEach(() => {
-    captured = { json: [], failures: [], stderr: [] };
+    captured = { json: [], failures: [], codes: [], stderr: [] };
     vi.spyOn(console, 'error').mockImplementation((line: string) => {
       captured.stderr.push(line);
     });
@@ -88,6 +100,7 @@ describe('FxEmbed read fallback', () => {
   afterEach(() => {
     vi.restoreAllMocks();
     vi.unstubAllEnvs();
+    vi.unstubAllGlobals();
   });
 
   it('read: X success never calls FxEmbed and reports source x', async () => {
@@ -246,5 +259,104 @@ describe('FxEmbed read fallback', () => {
 
     expect(fx).not.toHaveBeenCalled();
     expect(captured.json[0]?.meta).toEqual({ source: 'x' });
+  });
+  type Failing = 'read' | 'user-tweets' | 'thread' | 'replies';
+
+  function failXAndFxEmbed(command: Failing, xError: string, fxError: string) {
+    const fxFailure = { success: false as const, error: fxError };
+    switch (command) {
+      case 'read':
+        vi.spyOn(TwitterClient.prototype, 'getTweet').mockResolvedValue({ success: false, error: xError });
+        vi.spyOn(FxEmbedClient.prototype, 'getTweet').mockResolvedValue(fxFailure);
+        return ['read', '1', '--json'];
+      case 'user-tweets':
+        vi.spyOn(TwitterClient.prototype, 'getUserIdByUsername').mockResolvedValue({ success: false, error: xError });
+        vi.spyOn(FxEmbedClient.prototype, 'getUserTweets').mockResolvedValue(fxFailure);
+        return ['user-tweets', 'a', '--json'];
+      case 'thread':
+        vi.spyOn(TwitterClient.prototype, 'getThread').mockResolvedValue({ success: false, error: xError });
+        vi.spyOn(FxEmbedClient.prototype, 'getThread').mockResolvedValue(fxFailure);
+        return ['thread', '1', '--json'];
+      case 'replies':
+        vi.spyOn(TwitterClient.prototype, 'getReplies').mockResolvedValue({ success: false, error: xError });
+        vi.spyOn(FxEmbedClient.prototype, 'getReplies').mockResolvedValue(fxFailure);
+        return ['replies', '1', '--json'];
+    }
+  }
+
+  const COMMANDS: Failing[] = ['read', 'user-tweets', 'thread', 'replies'];
+
+  it.each(COMMANDS)('%s: X auth + FxEmbed 429 keeps AUTHENTICATION_REQUIRED (exit 3)', async (command) => {
+    const args = failXAndFxEmbed(command, LOCKED, 'FxEmbed: HTTP 429');
+
+    await expect(run(args, captured)).rejects.toThrow('exit 3');
+
+    expect(captured.codes).toEqual(['AUTHENTICATION_REQUIRED']);
+    expect(captured.failures[0]).toContain(`${LOCKED}; FxEmbed fallback failed: FxEmbed: HTTP 429`);
+  });
+
+  it.each(COMMANDS)('%s: X 429 + FxEmbed 500 keeps RATE_LIMITED (exit 6)', async (command) => {
+    const args = failXAndFxEmbed(command, RATE_LIMITED, 'FxEmbed: HTTP 500');
+
+    await expect(run(args, captured)).rejects.toThrow('exit 6');
+
+    expect(captured.codes).toEqual(['RATE_LIMITED']);
+    expect(captured.failures[0]).toContain('FxEmbed fallback failed: FxEmbed: HTTP 500');
+  });
+
+  it.each([
+    'read',
+    'user-tweets',
+    'thread',
+  ])('%s: no cookies + FxEmbed 429 reports AUTHENTICATION_REQUIRED (exit 3)', async (command) => {
+    const args = failXAndFxEmbed(command as Failing, LOCKED, 'FxEmbed: HTTP 429');
+
+    await expect(run(args, captured, { authToken: '', ct0: '' })).rejects.toThrow('exit 3');
+
+    expect(captured.codes).toEqual(['AUTHENTICATION_REQUIRED']);
+    expect(captured.failures[0]).toContain('Missing required credentials; FxEmbed fallback failed: FxEmbed: HTTP 429');
+  });
+
+  it.each(['..', '.', '', 'abc1'])('read/thread: id %j never reaches FxEmbed and keeps the X error', async (id) => {
+    vi.spyOn(TwitterClient.prototype, 'getTweet').mockResolvedValue({ success: false, error: LOCKED });
+    vi.spyOn(TwitterClient.prototype, 'getThread').mockResolvedValue({ success: false, error: LOCKED });
+    const fetchSpy = vi.fn();
+    vi.stubGlobal('fetch', fetchSpy);
+    const fxTweet = vi.spyOn(FxEmbedClient.prototype, 'getTweet');
+    const fxThread = vi.spyOn(FxEmbedClient.prototype, 'getThread');
+
+    await expect(run(['read', id, '--json'], captured)).rejects.toThrow('exit 3');
+    await expect(run(['thread', id, '--json'], captured)).rejects.toThrow('exit 3');
+    await expect(run(['read', id, '--json'], captured, { authToken: '', ct0: '' })).rejects.toThrow('exit 3');
+
+    expect(fxTweet).not.toHaveBeenCalled();
+    expect(fxThread).not.toHaveBeenCalled();
+    expect(fetchSpy).not.toHaveBeenCalled();
+    expect(captured.failures).toEqual([
+      `Failed to read tweet: ${LOCKED}`,
+      `Failed to fetch thread: ${LOCKED}`,
+      'Missing required credentials',
+    ]);
+  });
+
+  it('user-tweets: XBIRD_FXEMBED_RETRY_MS=0 gives up after one statuses request', async () => {
+    vi.stubEnv('XBIRD_FXEMBED_RETRY_MS', '0');
+    const fetchSpy = vi.fn(async () => new Response('', { status: 500 }));
+    vi.stubGlobal('fetch', fetchSpy);
+
+    await expect(run(['user-tweets', 'a', '--json'], captured, { authToken: '', ct0: '' })).rejects.toThrow('exit 3');
+
+    expect(fetchSpy).toHaveBeenCalledTimes(1);
+    expect(captured.failures[0]).toContain('FxEmbed fallback failed: FxEmbed: HTTP 500');
+  });
+});
+
+describe('fxEmbedRetryBudgetMs', () => {
+  it('reads XBIRD_FXEMBED_RETRY_MS and keeps the default for anything else', () => {
+    expect(fxEmbedRetryBudgetMs({})).toBe(FXEMBED_DEFAULT_RETRY_BUDGET_MS);
+    expect(fxEmbedRetryBudgetMs({ XBIRD_FXEMBED_RETRY_MS: '5000' })).toBe(5000);
+    expect(fxEmbedRetryBudgetMs({ XBIRD_FXEMBED_RETRY_MS: '0' })).toBe(0);
+    expect(fxEmbedRetryBudgetMs({ XBIRD_FXEMBED_RETRY_MS: '-1' })).toBe(FXEMBED_DEFAULT_RETRY_BUDGET_MS);
+    expect(fxEmbedRetryBudgetMs({ XBIRD_FXEMBED_RETRY_MS: 'soon' })).toBe(FXEMBED_DEFAULT_RETRY_BUDGET_MS);
   });
 });

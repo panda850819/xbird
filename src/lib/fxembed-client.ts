@@ -7,6 +7,28 @@ const MAX_BODY_BYTES = 8 * 1024 * 1024;
 const USER_AGENT = 'xbird-cli';
 /** FxEmbed's statuses endpoint throws 404/5xx bursts for profiles that exist; back off before giving up. */
 export const FXEMBED_STATUSES_RETRY_DELAYS_MS = [3_000, 6_000, 12_000, 20_000];
+export const FXEMBED_DEFAULT_RETRY_BUDGET_MS = FXEMBED_STATUSES_RETRY_DELAYS_MS.reduce((sum, ms) => sum + ms, 0);
+const TWEET_ID = /^\d+$/;
+
+/** Only an all-digit id may go into an FxEmbed path; `.`/`..` would rewrite it. */
+export function isFxEmbedTweetId(tweetId: string): boolean {
+  return TWEET_ID.test(tweetId);
+}
+
+/** The statuses backoff schedule, cut so the waits add up to at most `budgetMs`. */
+export function fxEmbedRetryDelays(budgetMs: number): number[] {
+  const delays: number[] = [];
+  let remaining = Math.max(0, budgetMs);
+  for (const delayMs of FXEMBED_STATUSES_RETRY_DELAYS_MS) {
+    if (remaining <= 0) {
+      break;
+    }
+    const wait = Math.min(delayMs, remaining);
+    delays.push(wait);
+    remaining -= wait;
+  }
+  return delays;
+}
 const SALVAGE_CURSOR = /"cursor"\s*:\s*\{[^}]*"bottom"\s*:\s*"([^"]+)"/;
 const SALVAGE_RESULTS_START = /"results"\s*:\s*\[/;
 
@@ -47,6 +69,8 @@ export type FxEmbedClientOptions = {
   quoteDepth?: number;
   fetchImpl?: typeof fetch;
   sleep?: (ms: number) => Promise<void>;
+  /** Total wait across statuses retries; defaults to FXEMBED_DEFAULT_RETRY_BUDGET_MS. */
+  retryBudgetMs?: number;
 };
 
 export type FxEmbedPagingOptions = {
@@ -172,6 +196,10 @@ function findObjectEnd(text: string, start: number): number {
   return -1;
 }
 
+function invalidTweetId(tweetId: string): { success: false; error: string } {
+  return { success: false, error: `FxEmbed: invalid tweet id ${JSON.stringify(tweetId)}` };
+}
+
 type BodyRead = { ok: true; text: string; complete: boolean } | { ok: false; error: string; retryable: boolean };
 
 export class FxEmbedClient {
@@ -179,15 +207,20 @@ export class FxEmbedClient {
   private readonly quoteDepth: number;
   private readonly fetchImpl: typeof fetch;
   private readonly sleep: (ms: number) => Promise<void>;
+  private readonly retryDelaysMs: number[];
 
   constructor(options: FxEmbedClientOptions = {}) {
     this.timeoutMs = options.timeoutMs ?? DEFAULT_TIMEOUT_MS;
     this.quoteDepth = options.quoteDepth ?? 1;
     this.fetchImpl = options.fetchImpl ?? fetch;
     this.sleep = options.sleep ?? (async (ms) => new Promise((resolve) => setTimeout(resolve, ms)));
+    this.retryDelaysMs = fxEmbedRetryDelays(options.retryBudgetMs ?? FXEMBED_DEFAULT_RETRY_BUDGET_MS);
   }
 
   async getTweet(tweetId: string): Promise<GetTweetResult> {
+    if (!isFxEmbedTweetId(tweetId)) {
+      return invalidTweetId(tweetId);
+    }
     const body = await this.readJson<StatusBody>(`/status/${encodeURIComponent(tweetId)}`);
     if (!body.success) {
       return body;
@@ -246,6 +279,9 @@ export class FxEmbedClient {
     options: FxEmbedPagingOptions,
     pick: (body: ConversationBody) => FxEmbedStatus[],
   ): Promise<SearchResult> {
+    if (!isFxEmbedTweetId(tweetId)) {
+      return invalidTweetId(tweetId);
+    }
     const result = await paginateCursor<TweetData>({
       cursor: options.cursor,
       maxPages: options.maxPages ?? 1,
@@ -290,7 +326,7 @@ export class FxEmbedClient {
     path: string,
   ): Promise<{ success: true; results: FxEmbedStatus[]; cursor?: string } | { success: false; error: string }> {
     let body = await this.readBody(path);
-    for (const delayMs of FXEMBED_STATUSES_RETRY_DELAYS_MS) {
+    for (const delayMs of this.retryDelaysMs) {
       if (body.ok || !body.retryable) {
         break;
       }

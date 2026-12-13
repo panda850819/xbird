@@ -119,7 +119,7 @@ export function createProgram(ctx: CliContext): Command {
       )}\n${ctx.colors.muted(
         `  Supports: chromeProfile, firefoxProfile, cookieSource, cookieTimeoutMs, timeoutMs, quoteDepth`,
       )}\n\n${ctx.colors.section('Env')}\n${ctx.colors.muted(
-        `  ${ctx.colors.option('NO_COLOR')}, ${ctx.colors.option('XBIRD_TIMEOUT_MS')}, ${ctx.colors.option('XBIRD_COOKIE_TIMEOUT_MS')}, ${ctx.colors.option('XBIRD_QUOTE_DEPTH')}, ${ctx.colors.option('XBIRD_DISABLE_LIVE_WRITES')}`,
+        `  ${ctx.colors.option('NO_COLOR')}, ${ctx.colors.option('XBIRD_TIMEOUT_MS')}, ${ctx.colors.option('XBIRD_COOKIE_TIMEOUT_MS')}, ${ctx.colors.option('XBIRD_QUOTE_DEPTH')}, ${ctx.colors.option('XBIRD_DISABLE_LIVE_WRITES')}, ${ctx.colors.option('XBIRD_FXEMBED')}=0, ${ctx.colors.option('XBIRD_FXEMBED_RETRY_MS')}`,
       )}`,
   );
 

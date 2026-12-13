@@ -43,7 +43,7 @@ export type CliContext = {
   failWithTweets: (
     message: string,
     result: { tweets?: TweetData[]; nextCursor?: string },
-    options: { usePagination: boolean; meta?: CliResultMeta },
+    options: { usePagination: boolean; code?: CliErrorCode; meta?: CliResultMeta },
   ) => never;
   colors: {
     banner: (t: string) => string;
@@ -461,13 +461,13 @@ export function createCliContext(normalizedArgs: string[], env: NodeJS.ProcessEn
   function failWithTweets(
     message: string,
     result: { tweets?: TweetData[]; nextCursor?: string },
-    options: { usePagination: boolean; meta?: CliResultMeta },
+    options: { usePagination: boolean; code?: CliErrorCode; meta?: CliResultMeta },
   ): never {
     const tweets = result.tweets ?? [];
     const hasPartialData = tweets.length > 0;
     const data = options.usePagination ? { tweets, nextCursor: result.nextCursor ?? null } : tweets;
     fail(message, {
-      code: hasPartialData ? 'PARTIAL_RESULT' : undefined,
+      code: hasPartialData ? 'PARTIAL_RESULT' : options.code,
       data: hasPartialData ? data : undefined,
       meta: {
         ...options.meta,

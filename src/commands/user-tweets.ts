@@ -1,8 +1,7 @@
 import type { Command } from 'commander';
-import { isFxEmbedFallbackEnabled, readWithFxEmbedFallback } from '../cli/fxembed-fallback.js';
+import { canFallBackToFxEmbed, createFxEmbedClient, readWithFxEmbedFallback } from '../cli/fxembed-fallback.js';
 import { parseNonNegativeIntFlag, parsePositiveIntFlag } from '../cli/pagination.js';
 import type { CliContext } from '../cli/shared.js';
-import { FxEmbedClient } from '../lib/fxembed-client.js';
 import { normalizeHandle } from '../lib/normalize-handle.js';
 import { type SearchResult, TwitterClient } from '../lib/twitter-client.js';
 
@@ -115,14 +114,14 @@ export function registerUserTweetsCommand(program: Command, ctx: CliContext): vo
           });
         };
 
-        const { result, source } = await readWithFxEmbedFallback({
+        const { result, source, code } = await readWithFxEmbedFallback({
           ctx,
           hasCredentials: Boolean(cookies.authToken && cookies.ct0),
-          enabled: isFxEmbedFallbackEnabled(),
+          enabled: canFallBackToFxEmbed(),
           json: isJson,
           fromX,
           fromFxEmbed: () =>
-            new FxEmbedClient({ timeoutMs, quoteDepth }).getUserTweets(username, count, {
+            createFxEmbedClient({ timeoutMs, quoteDepth }).getUserTweets(username, count, {
               maxPages,
               cursor: cmdOpts.cursor,
               pageDelayMs,
@@ -143,6 +142,7 @@ export function registerUserTweetsCommand(program: Command, ctx: CliContext): vo
         } else {
           ctx.failWithTweets(`Failed to fetch tweets: ${result.error}`, result, {
             usePagination: wantsPaginationOutput,
+            code,
             meta: { source },
           });
         }

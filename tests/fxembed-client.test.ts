@@ -2,9 +2,11 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it, vi } from 'vitest';
 import {
   FXEMBED_API_BASE,
+  FXEMBED_DEFAULT_RETRY_BUDGET_MS,
   FXEMBED_STATUSES_RETRY_DELAYS_MS,
   FxEmbedClient,
   type FxEmbedStatus,
+  fxEmbedRetryDelays,
   mapFxEmbedStatus,
   salvageFxEmbedStatuses,
 } from '../src/lib/fxembed-client.js';
@@ -317,5 +319,37 @@ describe('FxEmbedClient', () => {
     const client = new FxEmbedClient({ fetchImpl });
 
     expect(await client.getThread('1')).toEqual({ success: false, error: 'FxEmbed: ECONNRESET', tweets: undefined });
+  });
+});
+
+describe('fxEmbedRetryDelays', () => {
+  it('cuts the backoff schedule to the budget', () => {
+    expect(fxEmbedRetryDelays(FXEMBED_DEFAULT_RETRY_BUDGET_MS)).toEqual(FXEMBED_STATUSES_RETRY_DELAYS_MS);
+    expect(FXEMBED_DEFAULT_RETRY_BUDGET_MS).toBe(41_000);
+    expect(fxEmbedRetryDelays(10_000)).toEqual([3_000, 6_000, 1_000]);
+    expect(fxEmbedRetryDelays(0)).toEqual([]);
+    expect(fxEmbedRetryDelays(1_000_000)).toEqual(FXEMBED_STATUSES_RETRY_DELAYS_MS);
+  });
+
+  it('FxEmbedClient waits only within retryBudgetMs', async () => {
+    const sleeps: number[] = [];
+    const fetchImpl = vi.fn(async () => new Response('', { status: 500 })) as unknown as typeof fetch;
+    const client = new FxEmbedClient({ fetchImpl, retryBudgetMs: 10_000, sleep: async (ms) => void sleeps.push(ms) });
+
+    expect(await client.getUserTweets('a', 5)).toMatchObject({ success: false, error: 'FxEmbed: HTTP 500' });
+    expect(sleeps).toEqual([3_000, 6_000, 1_000]);
+    expect(fetchImpl).toHaveBeenCalledTimes(4);
+  });
+});
+
+describe('FxEmbedClient tweet id guard', () => {
+  it.each(['..', '.', '', 'abc1', '1/../2'])('rejects %j without a request', async (id) => {
+    const fetchImpl = vi.fn() as unknown as typeof fetch;
+    const client = new FxEmbedClient({ fetchImpl, sleep: async () => undefined });
+
+    for (const result of [await client.getTweet(id), await client.getThread(id), await client.getReplies(id)]) {
+      expect(result).toMatchObject({ success: false, error: `FxEmbed: invalid tweet id ${JSON.stringify(id)}` });
+    }
+    expect(fetchImpl).not.toHaveBeenCalled();
   });
 });
