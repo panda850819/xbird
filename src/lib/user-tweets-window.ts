@@ -99,8 +99,8 @@ export function reachedSince(
  * Why paging stopped. `reached-since` and `timeline-end` (the source gave no
  * further cursor) mean every post in the window was read; `max-pages`, `count`,
  * `stalled` (the source repeated its cursor) and `error` mean older ones may be missing.
- * `count` wins over `timeline-end`: reading exactly `-n` posts as the timeline
- * ends is indistinguishable from `-n` cutting the last page, so it reports `count`.
+ * `count` means `-n` was reached; the page that reached it is kept whole, so
+ * `nextCursor` resumes the read with nothing skipped. `count` wins over `timeline-end`.
  */
 export type UserTweetsStopReason = 'reached-since' | 'timeline-end' | 'max-pages' | 'count' | 'stalled' | 'error';
 

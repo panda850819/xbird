@@ -42,8 +42,9 @@ export interface UserTweetsPaginationOptions extends UserTweetsFetchOptions {
   pageDelayMs?: number;
   /**
    * Checked on every tweet read so far after each page; true stops paging and keeps the cursor.
-   * When set, a page with no new tweets but a fresh cursor keeps paging, and only a missing
-   * cursor leaves `nextCursor` unset.
+   * When set, a page with no new tweets but a fresh cursor keeps paging, only a missing
+   * cursor leaves `nextCursor` unset, and `limit` is checked between pages: the page that
+   * reaches it is kept whole, so `nextCursor` resumes with nothing skipped.
    */
   stopWhen?: (tweets: TweetData[]) => boolean;
 }
@@ -261,7 +262,7 @@ export function withUserTweets<TBase extends AbstractConstructor<TwitterClientBa
         }
 
         for (const tweet of page.tweets) {
-          if (tweets.length >= limit) {
+          if (!options.stopWhen && tweets.length >= limit) {
             break;
           }
           if (seen.has(tweet.id)) {
