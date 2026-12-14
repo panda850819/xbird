@@ -11,7 +11,7 @@ permissions:
 
 jobs:
   test:
-    runs-on: ${{ (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository) && 'ubuntu-latest' || fromJSON('["self-hosted","lab","public-isolated"]') }}
+    runs-on: ubuntu-latest
     timeout-minutes: 10
     env:
       XBIRD_DISABLE_LIVE_WRITES: "1"
