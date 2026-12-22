@@ -1,6 +1,6 @@
 # xbird
 
-`xbird` is an unofficial, script-friendly CLI for using X from the terminal. It reuses your browser session and talks to X's web GraphQL API, so you can read, search, publish, and organize posts without opening the website.
+`xbird` is an unofficial CLI for X. It reuses your browser session and calls X's web GraphQL API, so you can read, search, publish, and organize posts from the terminal.
 
 ## What it does
 
@@ -9,29 +9,27 @@
 - View your home timeline, bookmarks, likes, lists, followers, and following
 - Publish posts and replies, including media uploads
 - Fetch Explore news and trending topics
-- Emit JSON for shell scripts, automations, and agents
-- Refresh rotating GraphQL query IDs at runtime
+- Print JSON for scripts and agents
+- Refresh GraphQL query IDs at runtime when X rotates them
 
 ## Disclaimer
 
-`xbird` uses X's **undocumented** web GraphQL API and browser-cookie authentication. X can change endpoints, query IDs, rate limits, or anti-automation behavior at any time. Expect occasional breakage.
-
-Retweeting is not supported: X silently discards retweets that lack the web client's signed `x-client-transaction-id` header.
+X does not document its web GraphQL API. X can change endpoints, query IDs, rate limits, or anti-automation behavior at any time, so expect occasional breakage. `xbird` cannot retweet. X silently discards retweets that lack the web client's signed `x-client-transaction-id` header.
 
 ## Requirements
 
-- [Bun](https://bun.sh/) 1.2 or newer
-- An active X session in Safari, Chrome, or Firefox, or explicit `auth_token` and `ct0` cookies
+- [Bun](https://bun.sh/) 1.2 or newer, to install and run `xbird`
+- An X session in Safari, Chrome, or Firefox, or your own `auth_token` and `ct0` cookie values
 
 ## Install and quickstart
 
-Install globally from GitHub with Bun:
+Install `xbird` globally from GitHub:
 
 ```bash
 bun add -g github:panda850819/xbird
 ```
 
-Verify the installation and browser-cookie authentication:
+Check the installation and your X session:
 
 ```bash
 xbird --version
@@ -39,7 +37,7 @@ xbird check
 xbird whoami
 ```
 
-Run directly from a local checkout:
+To run from a local checkout instead:
 
 ```bash
 git clone https://github.com/panda850819/xbird.git
@@ -48,9 +46,7 @@ bun install
 bun run dev whoami
 ```
 
-The installed `xbird` executable uses Bun as its runtime.
-
-## CLI quickstart
+## Common commands
 
 ```bash
 # Read a post by URL or ID
@@ -63,7 +59,7 @@ xbird home --following -n 20
 xbird user-tweets @example -n 20
 xbird user-tweets @example --since 24h --exclude-replies --exclude-retweets --json
 
-# Read a conversation with bounded pagination
+# Read a conversation, at most 3 pages
 xbird replies 1234567890123456789 --max-pages 3
 xbird thread 1234567890123456789 --max-pages 3 --json
 
@@ -85,15 +81,15 @@ xbird unlike 1234567890123456789
 # Followers take a handle, not a numeric user ID
 xbird followers --user @example -n 20
 
-# Refresh rotating GraphQL query IDs after a query-ID failure (crawls X's web bundles, ~20 s)
+# Refresh GraphQL query IDs after a query-ID failure (crawls X's web bundles, ~20 s)
 xbird query-ids --fresh
 ```
 
-Use bounded counts or `--max-pages` before reaching for `--all`. For mutations, use `--expect-user @handle` to reject credentials for the wrong account. Run `xbird --help` or `xbird <command> --help` for the complete command reference.
+Try `-n` or `--max-pages` before `--all`. When a command writes to X, pass `--expect-user @handle` so that `xbird` rejects credentials for the wrong account. For every command and flag, run `xbird --help` or `xbird <command> --help`.
 
 ## JSON and exit codes
 
-`--json` returns one stable envelope on stdout. Diagnostics remain on stderr:
+`--json` prints one JSON object in a stable format on stdout. Diagnostics go to stderr.
 
 ```json
 {
@@ -106,7 +102,7 @@ Use bounded counts or `--max-pages` before reaching for `--all`. For mutations, 
 }
 ```
 
-Errors use `{ "ok": false, "error": { "code", "message" }, "meta" }`. Partial pagination failures may also include the data already fetched and exit with code `5`. Rate-limit errors include `meta.rateLimit.retryAfterSeconds` when X provides `Retry-After`.
+Errors use `{ "ok": false, "error": { "code", "message" }, "meta" }`. If pagination fails partway, the error may include the data already fetched, and the exit code is `5`. Rate-limit errors include `meta.rateLimit.retryAfterSeconds` when X sends `Retry-After`.
 
 | Exit | Meaning |
 | ---: | --- |
@@ -120,19 +116,22 @@ Errors use `{ "ok": false, "error": { "code", "message" }, "meta" }`. Partial pa
 
 ### Public read fallback (FxEmbed)
 
-`read`, `thread`, `replies`, and `user-tweets` fall back to the public [FxEmbed](https://github.com/FxEmbed/FxEmbed) API (`api.fxtwitter.com`, no login) when X answers `AUTHENTICATION_REQUIRED` (locked or logged-out account), `RATE_LIMITED`, or when no cookies are found. Any other X error, and every successful X read, never touches FxEmbed. Search, other timelines, and all write commands have no fallback.
+`read`, `thread`, `replies`, and `user-tweets` can fall back to the public [FxEmbed](https://github.com/FxEmbed/FxEmbed) API (`api.fxtwitter.com`), which needs no login. `xbird` calls FxEmbed only when it finds no cookies, or when X answers `AUTHENTICATION_REQUIRED` (locked or logged-out account) or `RATE_LIMITED`. Search, other timelines, and all write commands have no fallback. Set `XBIRD_FXEMBED=0` to turn the fallback off.
 
-JSON output marks where the data came from in `meta.source` (`"x"` or `"fxembed"`); human output prints a `Source:` line on stderr. FxEmbed data leaves `conversationId`, `article`, and `_raw` unset, and a repost appears as the original post (FxEmbed does not return the repost's own id). If the fallback fails too, the message keeps the X error first and the error code and exit code are X's (for example `AUTHENTICATION_REQUIRED`, exit 3), with the FxEmbed error only appended to the message. A tweet id that is not all digits never reaches FxEmbed. Set `XBIRD_FXEMBED=0` to turn the fallback off.
+- **Source.** JSON output sets `meta.source` to `"x"` or `"fxembed"`. Human output prints a `Source:` line on stderr.
+- **Missing data.** FxEmbed results leave `conversationId`, `article`, and `_raw` unset. A repost appears as the original post, because FxEmbed does not return the repost's own ID.
+- **Errors.** If FxEmbed fails too, the error code and exit code are still X's, for example `AUTHENTICATION_REQUIRED` and exit `3`. The message puts the X error first and appends the FxEmbed error.
+- **Post IDs.** `xbird` never sends FxEmbed a post ID that is not all digits.
 
 ## Authentication
 
-`xbird` uses your existing X web session. Credentials are resolved in this order:
+`xbird` looks for credentials in this order:
 
 1. `--auth-token` and `--ct0`
 2. `AUTH_TOKEN` and `CT0`, with `TWITTER_AUTH_TOKEN` and `TWITTER_CT0` as fallbacks
 3. Browser cookies from Safari, Chrome, Arc, or Firefox through `@steipete/sweet-cookie`
 
-Choose a browser explicitly when needed:
+To choose the browser yourself, pass `--cookie-source`:
 
 ```bash
 xbird --cookie-source firefox whoami
@@ -142,9 +141,9 @@ xbird --cookie-source arc whoami
 
 ## Local MCP server
 
-`xbird` includes an experimental read-only MCP stdio server for local AI clients. It exposes only `x_search`, `x_read`, `x_thread`, and `x_replies`; posting, following, bookmark mutation, DMs, and arbitrary shell execution are intentionally not available.
+`xbird-mcp` is an experimental, read-only MCP stdio server for local AI clients. It has four tools: `x_search`, `x_read`, `x_thread`, and `x_replies`. By design, it cannot post, follow, change bookmarks, send DMs, or run shell commands.
 
-Run it directly:
+Run the server:
 
 ```bash
 xbird-mcp
@@ -152,7 +151,7 @@ xbird-mcp
 bun run mcp
 ```
 
-A typical stdio MCP client configuration can launch the installed executable without opening a network port:
+To let an MCP client start the server, add it to the client's configuration. The server opens no network port.
 
 ```json
 {
@@ -164,7 +163,7 @@ A typical stdio MCP client configuration can launch the installed executable wit
 }
 ```
 
-Authentication is resolved inside the local xbird process from the same environment variables or browser cookies used by the CLI. The MCP tool results never intentionally include `auth_token`, `ct0`, or the cookie header. The server supports the current `2026-07-28` MCP protocol and the legacy `2025-11-25` initialize handshake for local-client compatibility.
+The server reads the same environment variables and browser cookies as the CLI. Tool results are designed not to include `auth_token`, `ct0`, or the cookie header. The server supports MCP protocol `2026-07-28` and the older `2025-11-25` initialize handshake.
 
 ## Configuration
 
@@ -189,21 +188,21 @@ Environment variables include:
 - `XBIRD_COOKIE_TIMEOUT_MS`
 - `XBIRD_QUOTE_DEPTH`
 - `XBIRD_FXEMBED=0` to turn off the public FxEmbed read fallback
-- `XBIRD_FXEMBED_RETRY_MS` caps the total wait across FxEmbed timeline retries on upstream 404/5xx (default `41000`; `0` disables retries)
-- `XBIRD_DISABLE_LIVE_WRITES=1` to block `tweet`, `reply`, `unbookmark`, `like`, `unlike`, and media uploads while still allowing `--dry-run`
+- `XBIRD_FXEMBED_RETRY_MS` to cap the total wait, in milliseconds, when `xbird` retries an FxEmbed timeline after a 404 or 5xx response (default `41000`, and `0` disables retries)
+- `XBIRD_DISABLE_LIVE_WRITES=1` to block `tweet`, `reply`, `unbookmark`, `like`, `unlike`, and media uploads. `--dry-run` still works.
 - `XBIRD_QUERY_IDS_CACHE`
 - `XBIRD_FEATURES_CACHE`
-- `XBIRD_VIEWER_CACHE` to move the cached `whoami` identity (default `~/.config/xbird/viewer-cache.json`, 24 h TTL, keyed by a hash of the auth token)
+- `XBIRD_VIEWER_CACHE` to move the cached `whoami` identity (default `~/.config/xbird/viewer-cache.json`). The cache lasts 24 hours and is keyed by a hash of the auth token.
 
 ## Library
 
-Install the GraphQL client directly from GitHub:
+Add the GraphQL client to your project from GitHub:
 
 ```bash
 bun add github:panda850819/xbird
 ```
 
-Then import it by its package name:
+Import it by its package name:
 
 ```ts
 import { TwitterClient, resolveCredentials } from '@panda850819/xbird';
@@ -222,7 +221,7 @@ if (!result.success) {
 
 ## Agent skill
 
-The package includes an [Agent Skills](https://agentskills.io/) compatible `xbird` skill. It teaches agents when to use the CLI or TypeScript library, how to protect cookies, how to bound pagination, and when external mutations require confirmation.
+The package includes an `xbird` skill in the [Agent Skills](https://agentskills.io/) format. The skill tells agents when to use the CLI or the TypeScript library, how to protect cookies, how to limit pagination, and when to ask before they change anything on X.
 
 Install it as a Pi package:
 
@@ -230,13 +229,13 @@ Install it as a Pi package:
 pi install git:github.com/panda850819/xbird
 ```
 
-Then invoke it explicitly when needed:
+Then invoke it:
 
 ```text
 /skill:xbird read this X thread and summarize it
 ```
 
-Agents may also load [`skills/xbird/SKILL.md`](skills/xbird/SKILL.md) directly. The detailed library guide lives at [`skills/xbird/references/library.md`](skills/xbird/references/library.md).
+Agents can also load [`skills/xbird/SKILL.md`](skills/xbird/SKILL.md) directly. The library guide is [`skills/xbird/references/library.md`](skills/xbird/references/library.md).
 
 ## Development
 
@@ -248,7 +247,7 @@ bun run test
 bun run lint
 ```
 
-`bun run build` produces both `dist/` and a standalone `./xbird` Bun binary.
+`bun run build` writes `dist/` and a standalone `./xbird` binary.
 
 ## Origin and license
 
